@@ -8,6 +8,8 @@
 
 > 本项目是第三方开源工具，**不是 LX Music 官方项目**。
 
+窗口标题栏会显示当前版本号，例如 `LX Music 音源管理器 v1.2.5`。
+
 ![在线音源界面](preview-online.png)
 
 ![已安装音源界面](preview-installed.png)
@@ -116,7 +118,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 ## 自动构建、发布与代码签名
 
 - 推送 `v*` 标签（例如 `v1.0.0`）时，[`.github/workflows/build-release.yml`](.github/workflows/build-release.yml) 会在 GitHub 托管的 `windows-latest` 运行器上调用 [`build.ps1`](build.ps1)，从源码重新编译并创建 GitHub Release 压缩包。
-- 每个 GitHub Release 会直接附带 `LXMusicSourceManager.exe`（单文件 EXE 下载），同时提供完整的 `LxSourceDesk-v*-windows-x64.zip` 压缩包。
+- 每个 GitHub Release 会直接附带带版本号的单文件 EXE，例如 `LxSourceDesk-v1.2.5-windows-x64.exe`，同时提供完整的 `LxSourceDesk-v1.2.5-windows-x64.zip` 压缩包。
 - 当前发布包是未签名版本，因此 Windows 仍可能显示“未知发布者”。
 - 正在申请 [SignPath Foundation](https://signpath.org/) 的免费开源代码签名。完整政策、团队角色和隐私说明见 [`CODE_SIGNING.md`](CODE_SIGNING.md)。
 
@@ -154,7 +156,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 - `LxMusicCore.cs`：在线列表解析、HttpClient 下载、脚本元数据解析、SHA-256、zlib 压缩/解压、JSON 读写、导入/更新/启用逻辑，以及 LX Music 检测、自动安装、关闭、首次初始化和 Gitee 安装包源解析；
 - `MainForm.cs`：WinForms 手动操作界面；
 - `Program.cs`：程序入口和 `--data-dir` 参数；
-- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.2.4` 等程序集元数据。
+- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.2.5` 等程序集元数据。
 
 `assets/` 中是应用图标文件（`icon.png`、多尺寸 `app.ico`）和预览图；`tools/generate_icon.py` 是图标的生成脚本。编译时会把 `assets/app.ico` 写入 EXE 图标资源，并作为 WinForms 窗口/任务栏图标加载。
 

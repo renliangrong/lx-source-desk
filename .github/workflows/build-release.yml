@@ -55,6 +55,9 @@ jobs:
           New-Item -ItemType Directory -Path $stage -Force | Out-Null
           Copy-Item -LiteralPath 'LXMusicSourceManager.exe','LXMusicSourceManager.dll','README.md','LICENSE','CODE_SIGNING.md','lx-music-installer-url.txt','preview-online.png','preview-installed.png','打开LX音源管理器.cmd','启动LX音源管理器.ps1','解除锁定并运行EXE.cmd' -Destination $stage
           New-Item -ItemType Directory -Path 'release' -Force | Out-Null
+          $exe = "release/LxSourceDesk-$tag-windows-x64.exe"
+          Copy-Item -LiteralPath 'LXMusicSourceManager.exe' -Destination $exe -Force
+          Get-FileHash -LiteralPath $exe -Algorithm SHA256 | Format-List
           $zip = "release/LxSourceDesk-$tag-windows-x64.zip"
           Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
           Get-FileHash -LiteralPath $zip -Algorithm SHA256 | Format-List
@@ -66,11 +69,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag = $env:GITHUB_REF_NAME
+          $exe = "release/LxSourceDesk-$tag-windows-x64.exe"
           $notes = @"
           LxSourceDesk $tag for Windows x64.
 
           - Portable C# WinForms application; .NET Framework 4.8 is required.
+          - Standalone executable: LxSourceDesk-$tag-windows-x64.exe; full archive: LxSourceDesk-$tag-windows-x64.zip.
           - Use the PowerShell-hosted launcher (打开LX音源管理器.cmd) to avoid the SmartScreen prompt.
           - These builds are not code-signed yet. Code signing policy: https://github.com/renliangrong/lx-source-desk/blob/main/CODE_SIGNING.md
           "@
-          gh release create $tag "LXMusicSourceManager.exe" "release/LxSourceDesk-$tag-windows-x64.zip" --title "LxSourceDesk $tag" --notes $notes --verify-tag
+          gh release create $tag $exe "release/LxSourceDesk-$tag-windows-x64.zip" --title "LxSourceDesk $tag" --notes $notes --verify-tag

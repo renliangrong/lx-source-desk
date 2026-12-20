@@ -37,7 +37,7 @@ namespace LxMusicSourceManager
         public MainForm(string dataDir)
         {
             _dataDir = dataDir;
-            Text = "LX Music 音源管理器";
+            Text = "LX Music 音源管理器 v" + typeof(MainForm).Assembly.GetName().Version.ToString(3);
             AutoScaleMode = AutoScaleMode.Dpi;
             ClientSize = new Size(1000, 690);
             MinimumSize = new Size(900, 590);
