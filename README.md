@@ -86,6 +86,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 ## 自动构建、发布与代码签名
 
 - 推送 `v*` 标签（例如 `v1.0.0`）时，[`.github/workflows/build-release.yml`](.github/workflows/build-release.yml) 会在 GitHub 托管的 `windows-latest` 运行器上调用 [`build.ps1`](build.ps1)，从源码重新编译并创建 GitHub Release 压缩包。
+- 每个 GitHub Release 会直接附带 `LXMusicSourceManager.exe`（单文件 EXE 下载），同时提供完整的 `LxSourceDesk-v*-windows-x64.zip` 压缩包。
 - 当前发布包是未签名版本，因此 Windows 仍可能显示“未知发布者”。
 - 正在申请 [SignPath Foundation](https://signpath.org/) 的免费开源代码签名。完整政策、团队角色和隐私说明见 [`CODE_SIGNING.md`](CODE_SIGNING.md)。
 

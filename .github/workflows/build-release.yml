@@ -72,4 +72,4 @@ jobs:
           - Use the PowerShell-hosted launcher (打开LX音源管理器.cmd) to avoid the SmartScreen prompt.
           - These builds are not code-signed yet. Code signing policy: https://github.com/renliangrong/lx-source-desk/blob/main/CODE_SIGNING.md
           "@
-          gh release create $tag "release/LxSourceDesk-$tag-windows-x64.zip" --title "LxSourceDesk $tag" --notes $notes --verify-tag
+          gh release create $tag "LXMusicSourceManager.exe" "release/LxSourceDesk-$tag-windows-x64.zip" --title "LxSourceDesk $tag" --notes $notes --verify-tag
