@@ -39,7 +39,7 @@ LxSourceDesk has no telemetry, analytics, advertising, accounts, or automatic ba
 %APPDATA%\lx-music-desktop\LxDatas\
 ```
 
-When the user clicks **刷新列表** / **导入选中** / **检查并更新已安装** / **一键导入全部** / **一键更新**, the program sends normal HTTP(S) requests to:
+When the user clicks **刷新列表** / **导入选中** / **一键导入全部** / **一键更新**, the program sends normal HTTP(S) requests to:
 
 - `https://lxmusic.app/sources` — the public list page shown in the application UI;
 - the original GitHub raw links and optional accelerator links displayed in that list — to download the selected or tracked custom-source scripts.

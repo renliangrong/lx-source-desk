@@ -69,12 +69,11 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 ### 已安装音源页
 
 - 查看 LX Music 当前的 `user_api.json` 中所有自定义源，显示版本、当前使用（绿色行）和是否被自动更新追踪。
-- **刷新已安装**：重新从磁盘读取。
 - **设为当前音源**：先选择一行，再点按钮；需要 LX Music 已退出。重新打开 LX Music 后生效。
-- **检查并更新已安装**：重新读取在线列表并下载检查；只更新已安装且能匹配到的源（优先按追踪清单，其次按脚本 `@name`），不新增音源，不改当前音源。
 - **一键更新**：自动完成“安装检查 → 关闭 LX Music（如果正在运行）→ 下载 → 写入 → 按需重新打开”。只更新已经安装且能匹配到的音源，不新增，也不改当前音源；如果还没有已安装音源，会提示先使用“一键导入全部”。
 - **启动 LX Music**：自动找到并启动 `lx-music-desktop.exe`。如果未检测到安装，会询问是否自动下载并安装官方最新版；确认后自动下载约 120 MB 安装包、静默安装到当前用户目录，并启动 LX Music。也支持用环境变量 `LX_MUSIC_EXE` 指向自定义位置。
-- **打开数据目录**：在文件资源管理器中打开 `LxDatas`。
+
+已安装列表会在程序启动、导入、更新和设置当前音源后自动刷新，不需要手动刷新。
 
 ### 未安装 LX Music 时自动安装
 
@@ -108,7 +107,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 
 ### 写入前必须退出 LX Music
 
-手动按钮（“导入选中”“检查并更新已安装”“设为当前音源”）仍要求你先退出 LX Music；检测到它运行时只提示，不自动关闭。“一键导入全部”和“一键更新”则会按照上一节规则自动关闭和重启 LX Music。
+手动按钮（“导入选中”“设为当前音源”）仍要求你先退出 LX Music；检测到它运行时只提示，不自动关闭。“一键导入全部”和“一键更新”则会按照上一节规则自动关闭和重启 LX Music。
 
 - 开启托盘模式：右键托盘图标 → 退出；
 - 未开启托盘模式（你的配置）：直接关闭 LX Music 主窗口。
@@ -156,7 +155,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 - `LxMusicCore.cs`：在线列表解析、HttpClient 下载、脚本元数据解析、SHA-256、zlib 压缩/解压、JSON 读写、导入/更新/启用逻辑，以及 LX Music 检测、自动安装、关闭、首次初始化和 Gitee 安装包源解析；
 - `MainForm.cs`：WinForms 手动操作界面；
 - `Program.cs`：程序入口和 `--data-dir` 参数；
-- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.2.0` 等程序集元数据。
+- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.2.1` 等程序集元数据。
 
 `assets/` 中是应用图标文件（`icon.png`、多尺寸 `app.ico`）和预览图；`tools/generate_icon.py` 是图标的生成脚本。编译时会把 `assets/app.ico` 写入 EXE 图标资源，并作为 WinForms 窗口/任务栏图标加载。
 
