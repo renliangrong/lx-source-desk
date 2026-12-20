@@ -135,7 +135,7 @@ namespace LxMusicSourceManager
             handler.MaxAutomaticRedirections = 10;
             HttpClient client = new HttpClient(handler);
             client.Timeout = TimeSpan.FromSeconds(25);
-            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LX-Source-Manager-CS/1.0");
+            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.2");
             client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "text/html,application/javascript,text/plain,*/*");
             client.DefaultRequestHeaders.TryAddWithoutValidation("Cache-Control", "no-cache");
             return client;
@@ -947,6 +947,8 @@ namespace LxMusicSourceManager
         private const string LxMusicLatestReleaseUrl = "https://github.com/lyswhut/lx-music-desktop/releases/latest";
         private const string LxMusicRepositoryUrl = "https://github.com/lyswhut/lx-music-desktop";
         private const long MinLxMusicInstallerBytes = 30L * 1024L * 1024L;
+        private const string InstallerUrlEnvironmentVariable = "LX_MUSIC_INSTALLER_URL";
+        private const string InstallerUrlConfigFileName = "lx-music-installer-url.txt";
 
         public static string FindLxMusicExe()
         {
@@ -1026,8 +1028,103 @@ namespace LxMusicSourceManager
             throw new Exception("没有在 LX Music 官方发布页找到 Windows x64 安装包");
         }
 
+        public static string GetConfiguredInstallerUrl()
+        {
+            try
+            {
+                string env = Environment.GetEnvironmentVariable(InstallerUrlEnvironmentVariable);
+                if (!string.IsNullOrWhiteSpace(env)) return env.Trim();
+                List<string> dirs = new List<string>();
+                try
+                {
+                    string location = typeof(LxCore).Assembly.Location;
+                    if (!string.IsNullOrEmpty(location)) dirs.Add(Path.GetDirectoryName(location));
+                }
+                catch { }
+                try { dirs.Add(AppDomain.CurrentDomain.BaseDirectory); } catch { }
+                try { dirs.Add(Directory.GetCurrentDirectory()); } catch { }
+                HashSet<string> seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (string dir in dirs)
+                {
+                    if (string.IsNullOrEmpty(dir) || !seen.Add(dir)) continue;
+                    string path = Path.Combine(dir, InstallerUrlConfigFileName);
+                    if (!File.Exists(path)) continue;
+                    foreach (string raw in File.ReadAllLines(path))
+                    {
+                        string line = raw.Trim();
+                        if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal)) continue;
+                        return line;
+                    }
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        public static string FindGiteeInstallerUrlInReleaseJson(string json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) throw new Exception("Gitee Release 返回了空内容");
+            object parsed;
+            try { parsed = Json.DeserializeObject(json); }
+            catch (Exception error) { throw new Exception("无法解析 Gitee Release 信息：" + error.Message); }
+            Dictionary<string, object> release = parsed as Dictionary<string, object>;
+            if (release == null) throw new Exception("Gitee Release 返回格式不正确");
+            object assetsObject;
+            IList assets = release.TryGetValue("assets", out assetsObject) ? assetsObject as IList : null;
+            if (assets != null)
+            {
+                foreach (object item in assets)
+                {
+                    Dictionary<string, object> asset = item as Dictionary<string, object>;
+                    if (asset == null) continue;
+                    string name = Str(asset, "name");
+                    if (!Regex.IsMatch(name ?? "", @"-x64-Setup\.exe$", RegexOptions.IgnoreCase)) continue;
+                    string url = Str(asset, "browser_download_url");
+                    if (string.IsNullOrEmpty(url)) url = Str(asset, "download_url");
+                    if (string.IsNullOrEmpty(url)) url = Str(asset, "url");
+                    if (string.IsNullOrEmpty(url)) continue;
+                    if (url.StartsWith("/", StringComparison.Ordinal)) url = "https://gitee.com" + url;
+                    return url;
+                }
+            }
+            throw new Exception("Gitee Release 中没有找到 Windows x64 Setup.exe 安装包");
+        }
+
+        public static async Task<string> ResolveConfiguredInstallerUrlAsync(string configuredUrl)
+        {
+            if (string.IsNullOrWhiteSpace(configuredUrl)) throw new Exception("Gitee 安装包地址为空");
+            Uri uri;
+            if (!Uri.TryCreate(configuredUrl.Trim(), UriKind.Absolute, out uri) ||
+                (uri.Scheme != Uri.UriSchemeHttps && uri.Scheme != Uri.UriSchemeHttp))
+                throw new Exception("Gitee 安装包地址无效：" + configuredUrl);
+            string host = uri.Host ?? "";
+            if (!host.Equals("gitee.com", StringComparison.OrdinalIgnoreCase) &&
+                !host.EndsWith(".gitee.com", StringComparison.OrdinalIgnoreCase))
+                throw new Exception("自定义安装包地址必须是 gitee.com 链接，当前地址：" + uri);
+            if (uri.AbsolutePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return uri.AbsoluteUri;
+            string[] segments = uri.AbsolutePath.Trim('/').Split('/');
+            if (segments.Length < 2 || string.IsNullOrEmpty(segments[0]) || string.IsNullOrEmpty(segments[1]))
+                throw new Exception("无法从 Gitee 地址解析仓库，请提供 Release 页面或 Setup.exe 直链：" + uri);
+            string api = "https://gitee.com/api/v5/repos/" + Uri.EscapeDataString(segments[0]) + "/" + Uri.EscapeDataString(segments[1]);
+            string tag = null;
+            for (int i = 0; i + 2 < segments.Length; i++)
+            {
+                if (segments[i] == "releases" && segments[i + 1] == "tag")
+                {
+                    tag = Uri.UnescapeDataString(segments[i + 2]);
+                    break;
+                }
+            }
+            string endpoint = tag == null ? api + "/releases/latest" : api + "/releases/tags/" + Uri.EscapeDataString(tag);
+            string json = await FetchTextAsync(endpoint, 2).ConfigureAwait(false);
+            return FindGiteeInstallerUrlInReleaseJson(json);
+        }
+
         public static async Task<string> GetLatestLxMusicInstallerUrlAsync()
         {
+            string configured = GetConfiguredInstallerUrl();
+            if (!string.IsNullOrEmpty(configured))
+                return await ResolveConfiguredInstallerUrlAsync(configured).ConfigureAwait(false);
             using (HttpResponseMessage response = await Http.GetAsync(LxMusicLatestReleaseUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
             {
                 if (!response.IsSuccessStatusCode) throw new Exception("查询 LX Music 最新版本失败：HTTP " + (int)response.StatusCode);
@@ -1054,7 +1151,7 @@ namespace LxMusicSourceManager
                 using (HttpClient client = new HttpClient(handler))
                 {
                     client.Timeout = Timeout.InfiniteTimeSpan;
-                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.1");
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.2");
                     using (CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromMinutes(20)))
                     using (HttpResponseMessage response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false))
                     {
@@ -1102,7 +1199,7 @@ namespace LxMusicSourceManager
             Exception onlineError = null;
             try
             {
-                if (progress != null) progress.Report("正在查询 LX Music 官方最新版本…");
+                if (progress != null) progress.Report("正在查询 LX Music 最新安装包…");
                 string url = await GetLatestLxMusicInstallerUrlAsync().ConfigureAwait(false);
                 string fileName = Path.GetFileName(new Uri(url).LocalPath);
                 string cachedExact = Path.Combine(LxMusicUpdaterPendingDir(), fileName);
@@ -1161,6 +1258,58 @@ namespace LxMusicSourceManager
                 await Task.Delay(500).ConfigureAwait(false);
             }
             throw new Exception("安装程序已结束，但仍未找到 lx-music-desktop.exe。请检查安装是否被系统安全软件拦截。");
+        }
+
+        public static async Task CloseLxMusicAsync(IProgress<string> progress)
+        {
+            if (!IsLxMusicRunning()) return;
+            if (progress != null) progress.Report("正在自动关闭正在运行的 LX Music…");
+            bool askedToClose = false;
+            Process[] processes = Process.GetProcessesByName("lx-music-desktop");
+            foreach (Process process in processes)
+            {
+                try
+                {
+                    if (process.MainWindowHandle != IntPtr.Zero && process.CloseMainWindow()) askedToClose = true;
+                }
+                catch { }
+                finally { try { process.Dispose(); } catch { } }
+            }
+            if (askedToClose)
+            {
+                for (int i = 0; i < 30 && IsLxMusicRunning(); i++) await Task.Delay(200).ConfigureAwait(false);
+            }
+            if (IsLxMusicRunning())
+            {
+                Process[] remaining = Process.GetProcessesByName("lx-music-desktop");
+                foreach (Process process in remaining)
+                {
+                    try { process.Kill(); } catch { }
+                    finally { try { process.Dispose(); } catch { } }
+                }
+            }
+            for (int i = 0; i < 40 && IsLxMusicRunning(); i++) await Task.Delay(200).ConfigureAwait(false);
+            if (IsLxMusicRunning()) throw new Exception("无法自动关闭 LX Music，请手动退出后重试");
+            if (progress != null) progress.Report("LX Music 已自动关闭。");
+        }
+
+        public static async Task InitializeLxMusicDataAsync(string exe, string dataDir, IProgress<string> progress)
+        {
+            if (string.IsNullOrEmpty(exe) || !File.Exists(exe)) throw new Exception("找不到 lx-music-desktop.exe，无法初始化数据目录");
+            if (progress != null) progress.Report("正在首次启动 LX Music 以初始化数据目录…");
+            ProcessStartInfo info = new ProcessStartInfo();
+            info.FileName = exe;
+            info.UseShellExecute = true;
+            info.WorkingDirectory = Path.GetDirectoryName(exe);
+            Process.Start(info);
+            DateTime deadline = DateTime.UtcNow.AddSeconds(35);
+            while (!Directory.Exists(dataDir) && DateTime.UtcNow < deadline)
+                await Task.Delay(250).ConfigureAwait(false);
+            // 留出一点时间让首次启动写完默认设置，然后自动退出。
+            await Task.Delay(1800).ConfigureAwait(false);
+            await CloseLxMusicAsync(progress).ConfigureAwait(false);
+            if (!Directory.Exists(dataDir)) Directory.CreateDirectory(dataDir);
+            if (progress != null) progress.Report("LX Music 已自动关闭，数据目录已就绪。");
         }
     }
 }

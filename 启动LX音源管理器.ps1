@@ -1,6 +1,18 @@
 $ErrorActionPreference = 'Stop'
 
 try {
+    if ([string]::IsNullOrWhiteSpace($env:LX_MUSIC_INSTALLER_URL)) {
+        $installerSourceFile = Join-Path $PSScriptRoot 'lx-music-installer-url.txt'
+        if (Test-Path -LiteralPath $installerSourceFile) {
+            foreach ($line in [System.IO.File]::ReadAllLines($installerSourceFile)) {
+                $trimmed = $line.Trim()
+                if ($trimmed.Length -gt 0 -and -not $trimmed.StartsWith('#')) {
+                    $env:LX_MUSIC_INSTALLER_URL = $trimmed
+                    break
+                }
+            }
+        }
+    }
     $assemblyPath = Join-Path $PSScriptRoot 'LXMusicSourceManager.dll'
     $assemblyBytes = [System.IO.File]::ReadAllBytes($assemblyPath)
     $assembly = [System.Reflection.Assembly]::Load($assemblyBytes)

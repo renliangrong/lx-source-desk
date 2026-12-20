@@ -4,7 +4,7 @@
 
 ![LxSourceDesk 图标](assets/icon.png)
 
-一个可以直接用鼠标操作的 Windows 桌面程序：查看在线音源、勾选导入、查看已安装源、设为当前音源、检查并更新已安装源、启动 LX Music。
+一个可以直接用鼠标操作的 Windows 桌面程序：一键导入全部在线音源、一键更新已安装音源、查看已安装源、设为当前音源、启动 LX Music。未安装 LX Music 时还能自动下载安装，并自动处理 LX Music 的关闭和重启。
 
 > 本项目是第三方开源工具，**不是 LX Music 官方项目**。
 
@@ -57,6 +57,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 - **优先用加速链接**：勾选后先走 `ghproxy.net` 加速链接，失败再试原始 GitHub 链接。
 - **导入/更新后，把最后一个变更的音源设为当前音源**：勾选后，导入完成时把本次最后新增/更新的源设为当前音源；不勾选就不改当前音源。
 - **导入选中**：下载、校验、写入。处理状态列显示：已新增、已更新、已存在（内容相同）、已跳过（同名旧版本）、下载失败等。
+- **一键导入全部**：不需要先勾选。程序会先确保 LX Music 已安装、自动关闭正在运行的 LX Music，再读取最新在线列表并处理全部音源；完成后按操作前的运行状态决定是否重新打开 LX Music。同名冲突仍会弹出确认。
 
 遇到“同名但内容不同”的已安装音源时，会弹窗询问：
 
@@ -71,6 +72,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 - **刷新已安装**：重新从磁盘读取。
 - **设为当前音源**：先选择一行，再点按钮；需要 LX Music 已退出。重新打开 LX Music 后生效。
 - **检查并更新已安装**：重新读取在线列表并下载检查；只更新已安装且能匹配到的源（优先按追踪清单，其次按脚本 `@name`），不新增音源，不改当前音源。
+- **一键更新**：自动完成“安装检查 → 关闭 LX Music（如果正在运行）→ 下载 → 写入 → 按需重新打开”。只更新已经安装且能匹配到的音源，不新增，也不改当前音源；如果还没有已安装音源，会提示先使用“一键导入全部”。
 - **启动 LX Music**：自动找到并启动 `lx-music-desktop.exe`。如果未检测到安装，会询问是否自动下载并安装官方最新版；确认后自动下载约 120 MB 安装包、静默安装到当前用户目录，并启动 LX Music。也支持用环境变量 `LX_MUSIC_EXE` 指向自定义位置。
 - **打开数据目录**：在文件资源管理器中打开 `LxDatas`。
 
@@ -78,21 +80,40 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 
 点击“启动 LX Music”时如果找不到 `lx-music-desktop.exe`，程序会显示确认框。选择“是”后：
 
-1. 访问 LX Music 官方仓库的 `releases/latest`，解析最新版本和 Windows x64 安装包；
+1. 如果配置了 Gitee 安装包源，就从该 Gitee Release 解析 Windows x64 安装包；没有配置时访问 GitHub 官方仓库的 `releases/latest`；
 2. 如果 `%LOCALAPPDATA%\lx-music-desktop-updater\pending` 里已有同一版本的官方安装包缓存，会直接复用；
-3. 否则用 HTTPS 从 GitHub 官方 Release 下载到 `%TEMP%\LxSourceDesk\`，并校验文件大小和 PE 头；
+3. 否则用 HTTPS 从配置的 Gitee 源或 GitHub 官方 Release 下载到 `%TEMP%\LxSourceDesk\`，并校验文件大小和 PE 头；
 4. 调用官方 NSIS 安装包的 `/S` 静默安装，等待安装完成后自动启动 LX Music。
 
 如果在线查询失败，会尝试使用本机已有的官方更新缓存。安装包和安装后的 LX Music 属于 `lyswhut/lx-music-desktop` 官方项目，本工具不会修改安装包，也不会将安装包上传到任何地方。
 
+“一键导入全部”和“一键更新”也执行同样的安装检查：未安装时不弹确认框，直接自动安装；首次安装后会先启动 LX Music 一次，等 `LxDatas` 数据目录生成后自动关闭它，再继续导入或更新。首次安装后的这个初始化流程不会重新打开 LX Music。
+
+#### 配置 Gitee 安装包来源
+
+截至当前，LX Music 官方只把安装包发布在 GitHub；Gitee 的 `mirrors/lx-music-desktop` 只有源码，没有 `Setup.exe`，因此不能直接当成安装包源。若你已有存放官方 Windows x64 `lx-music-desktop-v*-x64-Setup.exe` 的 Gitee Release，可在下面任选一种方式配置：
+
+- 在程序目录的 [`lx-music-installer-url.txt`](lx-music-installer-url.txt) 第一条非注释行写入一个 `gitee.com` 地址；
+- 或设置环境变量 `LX_MUSIC_INSTALLER_URL`（会覆盖配置文件）。
+
+支持 Gitee Release 页面、仓库地址或单个 `Setup.exe` 的 Gitee 直链。程序会调用 Gitee API 从 Release 中挑选文件名以 `-x64-Setup.exe` 结尾的附件，并拒绝非 `gitee.com` 地址。没有配置可用地址时，继续使用 GitHub 官方 Release。请不要把来源不明的第三方重打包 EXE 填到这里。
+
+### 一键操作的自动关闭与重启规则
+
+- 操作前 LX Music **正在运行**：先请求正常关闭；超时仍未退出时强制结束，然后写入配置。处理结束后会自动重新启动 LX Music。
+- 操作前 LX Music **没有运行**：操作期间不会主动打开它，完成后也保持关闭。
+- 操作前 **没有安装**：自动安装，然后启动一次生成数据目录并自动关闭，再执行导入或更新；完成后保持关闭。
+- 如果下载期间你手动打开了 LX Music，“一键导入/一键更新”会在写入前自动关闭它，并在完成后重新打开。
+- 强制结束 LX Music 可能丢失尚未保存的播放状态；当前音源改动仍需 LX Music 下次启动后生效。
+
 ### 写入前必须退出 LX Music
 
-程序在导入、设为当前音源、检查更新时会先检测 `lx-music-desktop.exe`。检测到它仍运行时只提示，不写入文件，不会自动关闭音乐软件。
+手动按钮（“导入选中”“检查并更新已安装”“设为当前音源”）仍要求你先退出 LX Music；检测到它运行时只提示，不自动关闭。“一键导入全部”和“一键更新”则会按照上一节规则自动关闭和重启 LX Music。
 
 - 开启托盘模式：右键托盘图标 → 退出；
 - 未开启托盘模式（你的配置）：直接关闭 LX Music 主窗口。
 
-如果下载期间你启动了 LX Music，程序会在写入前再次检测并放弃本次写入，下次再操作即可。
+手动操作时，如果下载期间你启动了 LX Music，程序会在写入前再次检测并放弃本次写入，下次再操作即可。
 
 ## 自动构建、发布与代码签名
 
@@ -132,14 +153,14 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 
 `src/` 中包含：
 
-- `LxMusicCore.cs`：在线列表解析、HttpClient 下载、脚本元数据解析、SHA-256、zlib 压缩/解压、JSON 读写、导入/更新/启用逻辑；
+- `LxMusicCore.cs`：在线列表解析、HttpClient 下载、脚本元数据解析、SHA-256、zlib 压缩/解压、JSON 读写、导入/更新/启用逻辑，以及 LX Music 检测、自动安装、关闭、首次初始化和 Gitee 安装包源解析；
 - `MainForm.cs`：WinForms 手动操作界面；
 - `Program.cs`：程序入口和 `--data-dir` 参数；
-- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.0.0` 等程序集元数据。
+- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.2.0` 等程序集元数据。
 
 `assets/` 中是应用图标文件（`icon.png`、多尺寸 `app.ico`）和预览图；`tools/generate_icon.py` 是图标的生成脚本。编译时会把 `assets/app.ico` 写入 EXE 图标资源，并作为 WinForms 窗口/任务栏图标加载。
 
-`LxMusicCore.cs` 还负责未安装时的 LX Music 检测：通过 GitHub 官方 Release 页面解析 Windows x64 安装包，校验并下载，再以 `/S` 静默安装。
+`LxMusicCore.cs` 还负责未安装时的 LX Music 检测：可从配置的 Gitee Release 或 GitHub 官方 Release 解析 Windows x64 安装包，校验并下载，再以 `/S` 静默安装。
 
 本程序使用 Windows 自带的 .NET Framework 4.x `csc.exe` 编译，没有第三方依赖。在仓库根目录直接运行：
 
@@ -160,8 +181,8 @@ Copy-Item .\LXMusicSourceManager.dll .\LXMusicSourceManager.exe -Force
 ## 注意事项
 
 - 第三方自定义源不是 LX Music 官方内置服务。导入前请确认来源可信，并遵守当地法律和音乐平台条款。
-- 桌面版是**手动操作**工具；之前命令行版的 `启动LX并更新.cmd` 和 `安装自动更新.cmd` 仍可用于定时自动更新。
-- 自动更新意味着新版本第三方代码会自动进入应用；本桌面版只有点击按钮时才操作。
+- 桌面版所有联网、关闭、安装和写入操作都只在点击按钮后发生；之前命令行版的 `启动LX并更新.cmd` 和 `安装自动更新.cmd` 仍可用于定时自动更新。
+- 一键操作会自动关闭并按需重启 LX Music；自动更新意味着新版本第三方代码会在点击后进入应用。
 
 ## License
 

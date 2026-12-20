@@ -27,9 +27,11 @@ namespace LxMusicSourceManager
         private Button _btnSelectAll;
         private Button _btnSelectNone;
         private Button _btnImport;
+        private Button _btnOneClickImport;
         private Button _btnRefreshInstalled;
         private Button _btnSetActive;
         private Button _btnCheckUpdates;
+        private Button _btnOneClickUpdate;
         private Button _btnOpenFolder;
         private Button _btnLaunch;
         private CheckBox _chkUseAfterImport;
@@ -195,9 +197,13 @@ namespace LxMusicSourceManager
             _btnImport = MakeButton("导入选中", 132);
             _btnImport.Height = 34;
             _btnImport.Click += OnImportClick;
+            _btnOneClickImport = MakeButton("一键导入全部", 145);
+            _btnOneClickImport.Height = 34;
+            _btnOneClickImport.Click += OnOneClickImportClick;
             bottom.Controls.Add(_chkUseAfterImport);
             bottom.Controls.Add(_chkMirror);
             bottom.Controls.Add(_btnImport);
+            bottom.Controls.Add(_btnOneClickImport);
 
             layout.Controls.Add(top, 0, 0);
             layout.Controls.Add(_onlineList, 0, 1);
@@ -247,12 +253,15 @@ namespace LxMusicSourceManager
             _btnSetActive.Click += OnSetActiveClick;
             _btnCheckUpdates = MakeButton("检查并更新已安装", 175);
             _btnCheckUpdates.Click += OnCheckUpdatesClick;
+            _btnOneClickUpdate = MakeButton("一键更新", 110);
+            _btnOneClickUpdate.Click += OnOneClickUpdateClick;
             _btnLaunch = MakeButton("启动 LX Music", 135);
             _btnLaunch.Click += OnLaunchClick;
             _btnOpenFolder = MakeButton("打开数据目录", 125);
             _btnOpenFolder.Click += OnOpenFolderClick;
             bottom.Controls.Add(_btnSetActive);
             bottom.Controls.Add(_btnCheckUpdates);
+            bottom.Controls.Add(_btnOneClickUpdate);
             bottom.Controls.Add(_btnLaunch);
             bottom.Controls.Add(_btnOpenFolder);
 
@@ -317,9 +326,11 @@ namespace LxMusicSourceManager
             _btnSelectAll.Enabled = idle && _onlineList.Items.Count > 0;
             _btnSelectNone.Enabled = idle && _onlineList.Items.Count > 0;
             _btnImport.Enabled = idle && _onlineList.Items.Count > 0;
+            _btnOneClickImport.Enabled = idle;
             _btnRefreshInstalled.Enabled = idle;
             _btnSetActive.Enabled = idle && _installedList.SelectedItems.Count > 0;
             _btnCheckUpdates.Enabled = idle && _installedList.Items.Count > 0;
+            _btnOneClickUpdate.Enabled = idle;
             _btnOpenFolder.Enabled = idle;
             _btnLaunch.Enabled = idle;
             _chkUseAfterImport.Enabled = idle;
@@ -475,6 +486,219 @@ namespace LxMusicSourceManager
                 "选择“否”：保留旧版本，跳过这些同名项，只处理其他源。\r\n\r\n" +
                 "是否更新同名音源？", conflicts.Count, names);
             return MessageBox.Show(this, message, "同名音源", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+        }
+
+        private async Task PrepareAutomaticWriteAsync(Progress<string> progress)
+        {
+            if (LxCore.IsLxMusicRunning())
+            {
+                SetStatus("正在自动关闭正在运行的 LX Music…");
+                await LxCore.CloseLxMusicAsync(progress);
+            }
+            string exe = LxCore.FindLxMusicExe();
+            if (string.IsNullOrEmpty(exe))
+            {
+                SetStatus("未检测到 LX Music，正在自动下载并安装…");
+                exe = await LxCore.EnsureLxMusicInstalledAsync(progress);
+                if (string.IsNullOrEmpty(exe)) exe = LxCore.FindLxMusicExe();
+                if (string.IsNullOrEmpty(exe)) throw new Exception("LX Music 安装完成后仍找不到 lx-music-desktop.exe。");
+                SetStatus("LX Music 安装完成，正在首次启动以初始化数据目录…");
+                await LxCore.InitializeLxMusicDataAsync(exe, _dataDir, progress);
+                if (LxCore.IsLxMusicRunning()) await LxCore.CloseLxMusicAsync(progress);
+            }
+        }
+
+        private void StartLxMusicProcess(string exe)
+        {
+            ProcessStartInfo info = new ProcessStartInfo();
+            info.FileName = exe;
+            info.UseShellExecute = true;
+            info.WorkingDirectory = Path.GetDirectoryName(exe);
+            Process.Start(info);
+        }
+
+        private void RestoreLxMusicAfterAutomaticAction()
+        {
+            if (LxCore.IsLxMusicRunning()) return;
+            string exe = LxCore.FindLxMusicExe();
+            if (string.IsNullOrEmpty(exe)) return;
+            try
+            {
+                StartLxMusicProcess(exe);
+                SetStatus("已自动重新启动 LX Music。");
+            }
+            catch (Exception error)
+            {
+                SetStatus("未能自动重新启动 LX Music。");
+                ShowError("重新启动 LX Music 失败", error);
+            }
+        }
+
+        private async void OnOneClickImportClick(object sender, EventArgs e)
+        {
+            if (_busy) return;
+            bool restoreRunning = LxCore.IsLxMusicRunning();
+            SetBusy(true);
+            try
+            {
+                Progress<string> setupProgress = new Progress<string>(delegate(string text) { SetStatus(text); });
+                await PrepareAutomaticWriteAsync(setupProgress);
+
+                SetStatus("正在读取在线音源列表…");
+                FeedResult feed = await LxCore.LoadFeedAsync();
+                PopulateOnlineList(feed);
+                List<OnlineSource> picked = new List<OnlineSource>(_onlineSources);
+                if (picked.Count == 0)
+                {
+                    SetStatus("在线列表中没有可导入的音源。");
+                    MessageBox.Show(this, "在线列表中没有可导入的音源。", "一键导入", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                foreach (OnlineSource source in picked) source.State = "等待下载";
+                UpdateOnlineStates();
+                _downloadDone = 0;
+                Progress<int> progress = new Progress<int>(delegate(int count)
+                {
+                    _downloadDone += count;
+                    SetStatus(string.Format("正在下载并校验全部在线音源… {0}/{1}", _downloadDone, picked.Count));
+                });
+                SetStatus(string.Format("正在下载并校验全部 {0} 个在线音源（不会执行其中的脚本）…", picked.Count));
+                List<DownloadResult> results = await LxCore.DownloadManyAsync(picked, progress, _chkMirror.Checked);
+                int successCount = 0;
+                foreach (DownloadResult result in results)
+                {
+                    if (result.Ok) successCount++;
+                    else result.Source.State = "下载失败";
+                }
+                UpdateOnlineStates();
+                if (successCount == 0)
+                {
+                    SetStatus("全部下载失败，未修改任何文件。");
+                    ShowDownloadFailures(results);
+                    return;
+                }
+                if (LxCore.IsLxMusicRunning())
+                {
+                    restoreRunning = true;
+                    await LxCore.CloseLxMusicAsync(setupProgress);
+                }
+                SetStatus("正在写入 LX Music 配置…");
+                ChangeSummary summary = LxCore.ImportDownloaded(_dataDir, results, _chkUseAfterImport.Checked, ConfirmUpdateConflicts);
+                foreach (DownloadResult result in results)
+                {
+                    if (!result.Ok) continue;
+                    string state;
+                    if (summary.ResultStates.TryGetValue(result, out state)) result.Source.State = state;
+                }
+                UpdateOnlineStates();
+                RefreshInstalledView();
+                ShowImportSummary(summary, results);
+                SetStatus(string.Format("一键导入完成：新增 {0}，更新 {1}，已存在 {2}，跳过 {3}。",
+                    summary.Added.Count, summary.Updated.Count, summary.Unchanged.Count, summary.Skipped.Count));
+            }
+            catch (Exception error)
+            {
+                SetStatus("一键导入失败：" + error.Message);
+                ShowError("一键导入失败", error);
+                try { RefreshInstalledView(); } catch { }
+            }
+            finally
+            {
+                SetBusy(false);
+                if (restoreRunning) RestoreLxMusicAfterAutomaticAction();
+            }
+        }
+
+        private async void OnOneClickUpdateClick(object sender, EventArgs e)
+        {
+            if (_busy) return;
+            bool restoreRunning = LxCore.IsLxMusicRunning();
+            SetBusy(true);
+            try
+            {
+                Progress<string> setupProgress = new Progress<string>(delegate(string text) { SetStatus(text); });
+                await PrepareAutomaticWriteAsync(setupProgress);
+                List<InstalledEntry> installed = LxCore.GetInstalled(_dataDir);
+                if (installed.Count == 0)
+                {
+                    SetStatus("LX Music 已安装，但还没有可更新的已安装音源。");
+                    MessageBox.Show(this,
+                        "LX Music 已安装并可正常启动，但当前还没有已安装的自定义音源。\r\n请先点击“一键导入全部”。",
+                        "没有可更新的音源", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                SetStatus("正在读取在线音源列表…");
+                FeedResult feed = await LxCore.LoadFeedAsync();
+                PopulateOnlineList(feed);
+                if (_onlineSources.Count == 0)
+                {
+                    SetStatus("在线列表中没有可用于检查更新的音源。");
+                    MessageBox.Show(this, "在线列表中没有可用于检查更新的音源。", "一键更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+                _downloadDone = 0;
+                Progress<int> progress = new Progress<int>(delegate(int count)
+                {
+                    _downloadDone += count;
+                    SetStatus(string.Format("正在检查已安装音源的更新… {0}/{1}", _downloadDone, _onlineSources.Count));
+                });
+                SetStatus("正在检查已安装音源的更新…");
+                List<DownloadResult> results = await LxCore.DownloadManyAsync(_onlineSources, progress, _chkMirror.Checked);
+                int failedCount = 0;
+                foreach (DownloadResult result in results)
+                {
+                    if (result.Ok) continue;
+                    failedCount++;
+                    result.Source.State = "下载失败";
+                }
+                UpdateOnlineStates();
+                if (LxCore.IsLxMusicRunning())
+                {
+                    restoreRunning = true;
+                    await LxCore.CloseLxMusicAsync(setupProgress);
+                }
+                SetStatus("正在写入 LX Music 配置…");
+                ChangeSummary summary = LxCore.UpdateExisting(_dataDir, results);
+                foreach (DownloadResult result in results)
+                {
+                    if (!result.Ok) continue;
+                    string state;
+                    if (summary.ResultStates.TryGetValue(result, out state)) result.Source.State = state;
+                }
+                UpdateOnlineStates();
+                RefreshInstalledView();
+
+                StringBuilder sb = new StringBuilder();
+                sb.AppendLine("一键更新完成（只更新已安装音源，不新增，不更改当前音源）。");
+                sb.AppendLine(string.Format("更新 {0} 个，已是最新 {1} 个，在线列表中未安装 {2} 个，下载失败 {3} 个。",
+                    summary.Updated.Count, summary.Unchanged.Count, summary.Unmatched, failedCount));
+                AppendNameList(sb, "已更新：", summary.Updated);
+                if (summary.Warnings.Count > 0)
+                {
+                    sb.AppendLine();
+                    foreach (string warning in summary.Warnings) sb.AppendLine("提示：" + warning);
+                }
+                if (summary.Backups.Count > 0)
+                {
+                    sb.AppendLine();
+                    foreach (string backup in summary.Backups) sb.AppendLine("已备份：" + backup);
+                }
+                MessageBox.Show(this, sb.ToString(), "一键更新结果", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                SetStatus(string.Format("一键更新完成：更新 {0}，已是最新 {1}，下载失败 {2}。",
+                    summary.Updated.Count, summary.Unchanged.Count, failedCount));
+            }
+            catch (Exception error)
+            {
+                SetStatus("一键更新失败：" + error.Message);
+                ShowError("一键更新失败", error);
+                try { RefreshInstalledView(); } catch { }
+            }
+            finally
+            {
+                SetBusy(false);
+                if (restoreRunning) RestoreLxMusicAfterAutomaticAction();
+            }
         }
 
         private async void OnImportClick(object sender, EventArgs e)

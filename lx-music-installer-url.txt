@@ -1,0 +1,6 @@
+# Optional LX Music installer source.
+# Put ONE Gitee Release page or direct Setup.exe URL on the first non-comment line.
+# Example format (replace with a real Gitee repository/release):
+# https://gitee.com/<owner>/<repo>/releases
+#
+# Leave this file without a URL to use the official GitHub release as before.
