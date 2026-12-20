@@ -1,0 +1,75 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Windows x64
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build LxSourceDesk
+        shell: pwsh
+        run: ./build.ps1
+
+      - name: Verify build output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -LiteralPath 'LXMusicSourceManager.exe')) { throw 'EXE was not produced' }
+          if (-not (Test-Path -LiteralPath 'LXMusicSourceManager.dll')) { throw 'DLL was not produced' }
+          $sig = Get-AuthenticodeSignature -LiteralPath 'LXMusicSourceManager.exe'
+          Write-Host "Authenticode status: $($sig.Status)"
+          Get-Item -LiteralPath 'LXMusicSourceManager.exe' | Select-Object Name, Length, VersionInfo | Format-List
+          Get-FileHash -LiteralPath 'LXMusicSourceManager.exe' -Algorithm SHA256 | Format-List
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LxSourceDesk-windows-x64
+          path: |
+            LXMusicSourceManager.exe
+            LXMusicSourceManager.dll
+            README.md
+            LICENSE
+            CODE_SIGNING.md
+
+      - name: Assemble release archive
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $stage = Join-Path $env:RUNNER_TEMP 'LxSourceDesk-release'
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          Copy-Item -LiteralPath 'LXMusicSourceManager.exe','LXMusicSourceManager.dll','README.md','LICENSE','CODE_SIGNING.md','preview-online.png','preview-installed.png','打开LX音源管理器.cmd','启动LX音源管理器.ps1','解除锁定并运行EXE.cmd' -Destination $stage
+          New-Item -ItemType Directory -Path 'release' -Force | Out-Null
+          $zip = "release/LxSourceDesk-$tag-windows-x64.zip"
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
+          Get-FileHash -LiteralPath $zip -Algorithm SHA256 | Format-List
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $notes = @"
+          LxSourceDesk $tag for Windows x64.
+
+          - Portable C# WinForms application; .NET Framework 4.8 is required.
+          - Use the PowerShell-hosted launcher (打开LX音源管理器.cmd) to avoid the SmartScreen prompt.
+          - These builds are not code-signed yet. Code signing policy: https://github.com/renliangrong/lx-source-desk/blob/main/CODE_SIGNING.md
+          "@
+          gh release create $tag "release/LxSourceDesk-$tag-windows-x64.zip" --title "LxSourceDesk $tag" --notes $notes --verify-tag

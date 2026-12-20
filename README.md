@@ -83,6 +83,16 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 
 如果下载期间你启动了 LX Music，程序会在写入前再次检测并放弃本次写入，下次再操作即可。
 
+## 自动构建、发布与代码签名
+
+- 推送 `v*` 标签（例如 `v1.0.0`）时，[`.github/workflows/build-release.yml`](.github/workflows/build-release.yml) 会在 GitHub 托管的 `windows-latest` 运行器上调用 [`build.ps1`](build.ps1)，从源码重新编译并创建 GitHub Release 压缩包。
+- 当前发布包是未签名版本，因此 Windows 仍可能显示“未知发布者”。
+- 正在申请 [SignPath Foundation](https://signpath.org/) 的免费开源代码签名。完整政策、团队角色和隐私说明见 [`CODE_SIGNING.md`](CODE_SIGNING.md)。
+
+本项目的代码签名政策：
+
+> Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
 ## 数据文件与兼容性
 
 默认操作目录：
@@ -112,22 +122,18 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 
 - `LxMusicCore.cs`：在线列表解析、HttpClient 下载、脚本元数据解析、SHA-256、zlib 压缩/解压、JSON 读写、导入/更新/启用逻辑；
 - `MainForm.cs`：WinForms 手动操作界面；
-- `Program.cs`：程序入口和 `--data-dir` 参数。
+- `Program.cs`：程序入口和 `--data-dir` 参数；
+- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.0.0` 等程序集元数据。
 
 `assets/` 中是应用图标文件（`icon.png`、多尺寸 `app.ico`）和预览图；`tools/generate_icon.py` 是图标的生成脚本。编译时会把 `assets/app.ico` 写入 EXE 图标资源，并作为 WinForms 窗口/任务栏图标加载。
 
-本程序使用 Windows 自带的 .NET Framework 4.x `csc.exe` 编译，没有第三方依赖。源码编码为 UTF-8；重新编译示例（在 `lx-music-source-manager` 目录执行）：
+本程序使用 Windows 自带的 .NET Framework 4.x `csc.exe` 编译，没有第三方依赖。在仓库根目录直接运行：
 
 ```powershell
-$csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
-$src = ".\src"
-& $csc /target:winexe /platform:x64 /optimize+ /codepage:65001 `
-  /win32icon:assets\app.ico /resource:assets\app.ico,LxSourceDesk.app.ico `
-  /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll `
-  /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll `
-  /reference:System.IO.Compression.dll /reference:System.Net.Http.dll `
-  /out:LXMusicSourceManager.dll "$src\Program.cs" "$src\MainForm.cs" "$src\LxMusicCore.cs"
+.\build.ps1
 ```
+
+等价的手动编译命令（与 [`build.ps1`](build.ps1) 相同）见该脚本；脚本会生成 DLL，再复制为同内容的 EXE。
 
 编译完成后保留 `启动LX音源管理器.ps1` 与 `打开LX音源管理器.cmd`；`.cmd` 会使用 PowerShell 加载生成的 DLL。如果还需要可直接双击的 EXE，把同一份二进制另存一份为 `.exe` 即可（与包内的 `LXMusicSourceManager.exe` 相同）：
 

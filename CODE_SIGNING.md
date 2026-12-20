@@ -1,0 +1,57 @@
+# Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+This policy applies to the **LxSourceDesk** Windows desktop application in this repository. SignPath Foundation application is in preparation/pending; until it is approved and signing is configured, published binaries are unsigned.
+
+## Project
+
+- Project: LxSourceDesk — a Windows desktop manager for LX Music custom sources
+- Repository: https://github.com/renliangrong/lx-source-desk
+- License: [MIT](LICENSE)
+- Releases and downloads: https://github.com/renliangrong/lx-source-desk/releases
+
+## Signed artifacts
+
+Each versioned release is built on a GitHub-hosted runner (`windows-latest`) from the source at the release tag by [`.github/workflows/build-release.yml`](.github/workflows/build-release.yml), using [`build.ps1`](build.ps1) and the .NET Framework C# compiler included with Windows.
+
+The intended signed artifacts are the Windows x64 build outputs in the release archive:
+
+- `LXMusicSourceManager.exe` — the optional directly runnable application
+- `LXMusicSourceManager.dll` — the same managed assembly loaded by the PowerShell launcher
+
+Only artifacts built from this repository by the GitHub Actions workflow should be submitted for signing.
+
+## Team roles
+
+- **Author / committer / reviewer:** [renliangrong](https://github.com/renliangrong), repository owner
+- **Approver:** [renliangrong](https://github.com/renliangrong), repository owner
+
+Changes from people outside the project are submitted as pull requests and reviewed by the owner before merge. Every signing request is reviewed and manually approved by the approver. Multi-factor authentication is required on GitHub and on the SignPath account for all team members.
+
+## Privacy policy
+
+**This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.**
+
+LxSourceDesk has no telemetry, analytics, advertising, accounts, or automatic background service. It reads and writes only local LX Music data files in the current user's `LxDatas` folder:
+
+```text
+%APPDATA%\lx-music-desktop\LxDatas\
+```
+
+When the user clicks **刷新列表** / **导入选中** / **检查并更新已安装**, the program sends normal HTTP(S) requests to:
+
+- `https://lxmusic.app/sources` — the public list page shown in the application UI;
+- the original GitHub raw links and optional accelerator links displayed in that list — to download the selected or tracked custom-source scripts.
+
+No filename, account information, telemetry, or other personal information is uploaded by LxSourceDesk. Catalog metadata and downloaded third-party scripts are stored locally. The program does not execute downloaded scripts itself; LX Music may load a script when the user selects or restarts with that source. Third-party LX Music sources are separate software and may contact their own endpoints when used by LX Music.
+
+## Local changes and removal
+
+LxSourceDesk is a portable application with no installer. It does not create services, scheduled tasks, registry auto-start entries, or browser extensions. It changes LX Music's `user_api.json` and optionally `config_v2.json` only after an explicit user action, checks that LX Music is exited first, and creates timestamped backups before writing.
+
+To remove the application, delete its program folder. Its effects inside LX Music can be reverted by restoring the generated `user_api.json.bak-*` / `config_v2.json.bak-*` backups while LX Music is closed. Any third-party custom source content is outside this project's control and is provided by the source list the user chooses to use.
+
+## Security
+
+The project does not contain malware, potentially unwanted programs, or tools for finding or exploiting vulnerabilities. Reports about the project or a release can be sent to the repository owner through GitHub.
