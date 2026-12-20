@@ -135,7 +135,7 @@ namespace LxMusicSourceManager
             handler.MaxAutomaticRedirections = 10;
             HttpClient client = new HttpClient(handler);
             client.Timeout = TimeSpan.FromSeconds(25);
-            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.2.3");
+            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.2.4");
             client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "text/html,application/javascript,text/plain,*/*");
             client.DefaultRequestHeaders.TryAddWithoutValidation("Cache-Control", "no-cache");
             return client;
@@ -1151,7 +1151,7 @@ namespace LxMusicSourceManager
                 using (HttpClient client = new HttpClient(handler))
                 {
                     client.Timeout = Timeout.InfiniteTimeSpan;
-                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.2.3");
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.2.4");
                     using (CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromMinutes(20)))
                     using (HttpResponseMessage response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false))
                     {

@@ -4,7 +4,7 @@
 
 ![LxSourceDesk 图标](assets/icon.png)
 
-一个可以直接用鼠标操作的 Windows 桌面程序：一键导入在线音源、一键更新已安装音源、查看已安装源、设为当前音源、启动 LX Music。未安装 LX Music 时还能自动下载安装，并自动处理 LX Music 的关闭和重启。
+一个可以直接用鼠标操作的 Windows 桌面程序：一键导入在线音源、一键更新已安装音源、双击设为当前音源、播放音乐。未安装 LX Music 时还能自动下载安装，并自动处理 LX Music 的关闭和重启。
 
 > 本项目是第三方开源工具，**不是 LX Music 官方项目**。
 
@@ -57,6 +57,8 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 - **优先用加速链接**：默认勾选；先走 `ghproxy.net` 加速链接，失败再试原始 GitHub 链接。
 - **一键导入**：有勾选时只导入勾选的音源，不再弹窗确认；没有勾选时会弹窗询问“是否导入全部”，点“是”后导入在线列表的全部音源，点“否”取消。导入后不会自动修改当前音源；处理状态列会显示已新增、已更新、已存在（内容相同）、已跳过（同名旧版本）、下载失败等。
 - 导入沿用一键自动流程：未安装会先安装，LX Music 正在运行时会自动关闭，已完成的操作按规则重新打开。同名冲突仍会弹出确认。
+- **一键更新**：自动完成“安装检查 → 关闭 LX Music（如果正在运行）→ 下载 → 写入 → 按需重新打开”。只更新已经安装且能匹配到的音源，不新增，也不改当前音源；如果还没有已安装音源，会提示先使用“一键导入”。
+- **播放音乐**：位于在线音源页底部；自动找到并启动 `lx-music-desktop.exe`。如果未检测到安装，会询问是否自动下载并安装官方最新版；确认后自动下载约 120 MB 安装包、静默安装到当前用户目录，并启动 LX Music。也支持用环境变量 `LX_MUSIC_EXE` 指向自定义位置。
 
 遇到“同名但内容不同”的已安装音源时，会弹窗询问：
 
@@ -68,15 +70,13 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 ### 已安装音源页
 
 - 查看 LX Music 当前的 `user_api.json` 中所有自定义源，显示版本、当前使用（绿色行）和是否被自动更新追踪。
-- **设为当前音源**：先选择一行，再点按钮，或直接双击该行；需要 LX Music 已退出。重新打开 LX Music 后生效。
-- **一键更新**：自动完成“安装检查 → 关闭 LX Music（如果正在运行）→ 下载 → 写入 → 按需重新打开”。只更新已经安装且能匹配到的音源，不新增，也不改当前音源；如果还没有已安装音源，会提示先使用“一键导入”。
-- **启动 LX Music**：自动找到并启动 `lx-music-desktop.exe`。如果未检测到安装，会询问是否自动下载并安装官方最新版；确认后自动下载约 120 MB 安装包、静默安装到当前用户目录，并启动 LX Music。也支持用环境变量 `LX_MUSIC_EXE` 指向自定义位置。
+- **双击设为当前音源**：该页面不再提供“设为当前音源”按钮；直接双击一行即可设为当前音源，需要 LX Music 已退出。重新打开 LX Music 后生效。
 
 已安装列表会在程序启动、导入、更新和设置当前音源后自动刷新，不需要手动刷新。
 
 ### 未安装 LX Music 时自动安装
 
-点击“启动 LX Music”时如果找不到 `lx-music-desktop.exe`，程序会显示确认框。选择“是”后：
+点击在线音源页的“播放音乐”时如果找不到 `lx-music-desktop.exe`，程序会显示确认框。选择“是”后：
 
 1. 如果配置了 Gitee 安装包源，就从该 Gitee Release 解析 Windows x64 安装包；没有配置时访问 GitHub 官方仓库的 `releases/latest`；
 2. 如果 `%LOCALAPPDATA%\lx-music-desktop-updater\pending` 里已有同一版本的官方安装包缓存，会直接复用；
@@ -106,7 +106,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 
 ### 写入前必须退出 LX Music
 
-手动“设为当前音源”（包括双击已安装行）仍要求你先退出 LX Music；检测到它运行时只提示，不自动关闭。“一键导入”和“一键更新”则会按照上一节规则自动关闭和重启 LX Music。
+双击已安装行设为当前音源时，仍要求你先退出 LX Music；检测到它运行时只提示，不自动关闭。“一键导入”和“一键更新”则会按照上一节规则自动关闭和重启 LX Music。
 
 - 开启托盘模式：右键托盘图标 → 退出；
 - 未开启托盘模式（你的配置）：直接关闭 LX Music 主窗口。
@@ -154,7 +154,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 - `LxMusicCore.cs`：在线列表解析、HttpClient 下载、脚本元数据解析、SHA-256、zlib 压缩/解压、JSON 读写、导入/更新/启用逻辑，以及 LX Music 检测、自动安装、关闭、首次初始化和 Gitee 安装包源解析；
 - `MainForm.cs`：WinForms 手动操作界面；
 - `Program.cs`：程序入口和 `--data-dir` 参数；
-- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.2.3` 等程序集元数据。
+- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.2.4` 等程序集元数据。
 
 `assets/` 中是应用图标文件（`icon.png`、多尺寸 `app.ico`）和预览图；`tools/generate_icon.py` 是图标的生成脚本。编译时会把 `assets/app.ico` 写入 EXE 图标资源，并作为 WinForms 窗口/任务栏图标加载。
 

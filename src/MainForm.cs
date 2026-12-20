@@ -25,7 +25,6 @@ namespace LxMusicSourceManager
         private ToolStripStatusLabel _pathLabel;
         private Button _btnRefreshOnline;
         private Button _btnOneClickImport;
-        private Button _btnSetActive;
         private Button _btnOneClickUpdate;
         private Button _btnLaunch;
         private CheckBox _chkMirror;
@@ -92,18 +91,18 @@ namespace LxMusicSourceManager
             return bar;
         }
 
-        private TableLayoutPanel MakeTabLayout(bool bottomTall)
+        private TableLayoutPanel MakeTabLayout(bool hasBottom)
         {
             TableLayoutPanel layout = new TableLayoutPanel();
             layout.Dock = DockStyle.Fill;
             layout.BackColor = _pageBack;
             layout.ColumnCount = 1;
-            layout.RowCount = 3;
+            layout.RowCount = hasBottom ? 3 : 2;
             layout.Padding = new Padding(10, 8, 10, 6);
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44F));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, bottomTall ? 52F : 46F));
+            if (hasBottom) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 52F));
             return layout;
         }
 
@@ -186,6 +185,12 @@ namespace LxMusicSourceManager
             _btnOneClickImport = MakeButton("一键导入", 125);
             _btnOneClickImport.Height = 34;
             _btnOneClickImport.Click += OnOneClickImportClick;
+            _btnOneClickUpdate = MakeButton("一键更新", 110);
+            _btnOneClickUpdate.Height = 34;
+            _btnOneClickUpdate.Click += OnOneClickUpdateClick;
+            _btnLaunch = MakeButton("播放音乐", 115);
+            _btnLaunch.Height = 34;
+            _btnLaunch.Click += OnLaunchClick;
             _btnRefreshOnline = MakeButton("刷新列表", 96);
             _btnRefreshOnline.Height = 34;
             _btnRefreshOnline.Click += OnRefreshOnlineClick;
@@ -193,6 +198,8 @@ namespace LxMusicSourceManager
             bottom.Controls.Add(_chkMirror);
             bottom.Controls.Add(_btnRefreshOnline);
             bottom.Controls.Add(_btnOneClickImport);
+            bottom.Controls.Add(_btnOneClickUpdate);
+            bottom.Controls.Add(_btnLaunch);
 
             layout.Controls.Add(top, 0, 0);
             layout.Controls.Add(_onlineList, 0, 1);
@@ -234,21 +241,8 @@ namespace LxMusicSourceManager
             _installedList.ItemActivate += OnInstalledItemActivate;
             _installedList.Resize += OnInstalledListResize;
 
-            FlowLayoutPanel bottom = MakeTopBar();
-            bottom.Padding = new Padding(0, 5, 0, 0);
-            _btnSetActive = MakeButton("设为当前音源", 135);
-            _btnSetActive.Click += OnSetActiveClick;
-            _btnOneClickUpdate = MakeButton("一键更新", 110);
-            _btnOneClickUpdate.Click += OnOneClickUpdateClick;
-            _btnLaunch = MakeButton("启动 LX Music", 135);
-            _btnLaunch.Click += OnLaunchClick;
-            bottom.Controls.Add(_btnSetActive);
-            bottom.Controls.Add(_btnOneClickUpdate);
-            bottom.Controls.Add(_btnLaunch);
-
             layout.Controls.Add(top, 0, 0);
             layout.Controls.Add(_installedList, 0, 1);
-            layout.Controls.Add(bottom, 0, 2);
             page.Controls.Add(layout);
             return page;
         }
@@ -306,7 +300,6 @@ namespace LxMusicSourceManager
             _btnRefreshOnline.Enabled = idle;
             _chkSelectAllRows.Enabled = idle && _onlineList.Items.Count > 0;
             _btnOneClickImport.Enabled = idle;
-            _btnSetActive.Enabled = idle && _installedList.SelectedItems.Count > 0;
             _btnOneClickUpdate.Enabled = idle;
             _btnLaunch.Enabled = idle;
             _chkMirror.Enabled = idle;
@@ -778,7 +771,7 @@ namespace LxMusicSourceManager
             foreach (string name in names) sb.AppendLine("• " + name);
         }
 
-        private void OnSetActiveClick(object sender, EventArgs e)
+        private void ActivateSelectedInstalledSource()
         {
             if (_busy) return;
             if (_installedList.SelectedItems.Count == 0)
@@ -809,7 +802,7 @@ namespace LxMusicSourceManager
         private void OnInstalledItemActivate(object sender, EventArgs e)
         {
             if (_busy || _installedList.SelectedItems.Count == 0) return;
-            OnSetActiveClick(sender, e);
+            ActivateSelectedInstalledSource();
         }
 
         private async void OnLaunchClick(object sender, EventArgs e)
