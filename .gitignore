@@ -1,0 +1,11 @@
+# Local build and IDE files
+.vs/
+bin/
+obj/
+*.user
+*.suo
+
+# Runtime logs and temporary files
+*.log
+*.tmp
+*.tmp-*
