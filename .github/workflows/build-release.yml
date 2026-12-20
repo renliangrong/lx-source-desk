@@ -45,6 +45,7 @@ jobs:
             LICENSE
             CODE_SIGNING.md
             lx-music-installer-url.txt
+            THIRD-PARTY-NOTICES.md
 
       - name: Assemble release archive
         if: startsWith(github.ref, 'refs/tags/v')
@@ -53,7 +54,7 @@ jobs:
           $tag = $env:GITHUB_REF_NAME
           $stage = Join-Path $env:RUNNER_TEMP 'LxSourceDesk-release'
           New-Item -ItemType Directory -Path $stage -Force | Out-Null
-          Copy-Item -LiteralPath 'LXMusicSourceManager.exe','LXMusicSourceManager.dll','README.md','LICENSE','CODE_SIGNING.md','lx-music-installer-url.txt','preview-online.png','preview-installed.png','打开LX音源管理器.cmd','启动LX音源管理器.ps1','解除锁定并运行EXE.cmd' -Destination $stage
+          Copy-Item -LiteralPath 'LXMusicSourceManager.exe','LXMusicSourceManager.dll','README.md','LICENSE','CODE_SIGNING.md','THIRD-PARTY-NOTICES.md','lx-music-installer-url.txt','preview-online.png','preview-installed.png','preview-qr.png','打开LX音源管理器.cmd','启动LX音源管理器.ps1','解除锁定并运行EXE.cmd' -Destination $stage
           New-Item -ItemType Directory -Path 'release' -Force | Out-Null
           $exe = "release/LxSourceDesk-$tag-windows-x64.exe"
           Copy-Item -LiteralPath 'LXMusicSourceManager.exe' -Destination $exe -Force

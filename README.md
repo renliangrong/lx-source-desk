@@ -4,7 +4,7 @@
 
 ![LxSourceDesk 图标](assets/icon.png)
 
-一个可以直接用鼠标操作的 Windows 桌面程序：一键导入在线音源、一键更新已安装音源、双击设为当前音源、播放音乐。未安装 LX Music 时还能自动下载安装，并自动处理 LX Music 的关闭和重启。
+一个可以直接用鼠标操作的 Windows 桌面程序：一键导入在线音源、一键更新已安装音源、双击或右键设为当前音源、二维码分享原始音源链接、播放音乐。未安装 LX Music 时还能自动下载安装，并自动处理 LX Music 的关闭和重启。
 
 > 本项目是第三方开源工具，**不是 LX Music 官方项目**。
 
@@ -72,9 +72,15 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 ### 已安装音源页
 
 - 查看 LX Music 当前的 `user_api.json` 中所有自定义源，显示版本、当前使用（绿色行）和是否被自动更新追踪。
-- **双击设为当前音源**：该页面不再提供“设为当前音源”按钮；直接双击一行即可设为当前音源，需要 LX Music 已退出。重新打开 LX Music 后生效。
+- **设为当前音源**：直接双击一行，或在行上右键 → **设为当前音源**；需要 LX Music 已退出。重新打开 LX Music 后生效。
+- **二维码安装**：在已安装音源行上右键 → **二维码安装**。弹窗会显示该音源在导入时的原始在线脚本链接及二维码，可点“复制链接”。用手机扫码获取链接/文字后，可到 LX Music 的“自定义源管理 → 在线导入”中粘贴导入。
+  - 二维码在本地生成，只包含原始链接，不包含脚本内容，也不会上传链接到第三方服务。
+  - 只有已保存原始链接追踪信息的已安装音源才能直接生成；如果追踪信息缺失，程序会尝试按音源名称匹配当前在线列表，仍找不到时会给出提示。
+  - 二维码内容来自本地历史记录；如果该原始链接以后失效或被修改，需要先通过“一键更新”或“一键导入”刷新已安装音源。
 
 已安装列表会在程序启动、导入、更新和设置当前音源后自动刷新，不需要手动刷新。
+
+![二维码安装弹窗](preview-qr.png)
 
 ### 未安装 LX Music 时自动安装
 
@@ -154,15 +160,17 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 `src/` 中包含：
 
 - `LxMusicCore.cs`：在线列表解析、HttpClient 下载、脚本元数据解析、SHA-256、zlib 压缩/解压、JSON 读写、导入/更新/启用逻辑，以及 LX Music 检测、自动安装、关闭、首次初始化和 Gitee 安装包源解析；
-- `MainForm.cs`：WinForms 手动操作界面；
+- `MainForm.cs`：WinForms 界面和右键菜单；
+- `QrCodeForm.cs`：本地生成并显示原始音源链接二维码、复制链接的弹窗；
+- `QrCode/`：裁剪并适配到 C# 5 编译器的 QRCoder 1.4.3 二维码编码代码（MIT，见 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)）；
 - `Program.cs`：程序入口和 `--data-dir` 参数；
-- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.2.5` 等程序集元数据。
+- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.3.0` 等程序集元数据。
 
 `assets/` 中是应用图标文件（`icon.png`、多尺寸 `app.ico`）和预览图；`tools/generate_icon.py` 是图标的生成脚本。编译时会把 `assets/app.ico` 写入 EXE 图标资源，并作为 WinForms 窗口/任务栏图标加载。
 
 `LxMusicCore.cs` 还负责未安装时的 LX Music 检测：可从配置的 Gitee Release 或 GitHub 官方 Release 解析 Windows x64 安装包，校验并下载，再以 `/S` 静默安装。
 
-本程序使用 Windows 自带的 .NET Framework 4.x `csc.exe` 编译，没有第三方依赖。在仓库根目录直接运行：
+本程序使用 Windows 自带的 .NET Framework 4.x `csc.exe` 编译；QR 生成代码来自随源码提供的 QRCoder 1.4.3（MIT），不引用外部运行时 DLL。在仓库根目录直接运行：
 
 ```powershell
 .\build.ps1

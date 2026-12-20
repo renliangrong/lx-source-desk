@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -19,6 +20,7 @@ namespace LxMusicSourceManager
         private TabControl _tabs;
         private ListView _onlineList;
         private ListView _installedList;
+        private ContextMenuStrip _installedMenu;
         private Label _lblFeedInfo;
         private Label _lblInstalledInfo;
         private ToolStripStatusLabel _statusLabel;
@@ -240,6 +242,16 @@ namespace LxMusicSourceManager
             _installedList.SelectedIndexChanged += delegate { UpdateActions(); };
             _installedList.ItemActivate += OnInstalledItemActivate;
             _installedList.Resize += OnInstalledListResize;
+            _installedMenu = new ContextMenuStrip();
+            ToolStripMenuItem setActiveItem = new ToolStripMenuItem("设为当前音源");
+            setActiveItem.Click += OnInstalledMenuSetActiveClick;
+            ToolStripMenuItem qrCodeItem = new ToolStripMenuItem("二维码安装");
+            qrCodeItem.Click += OnInstalledMenuQrCodeClick;
+            _installedMenu.Items.Add(setActiveItem);
+            _installedMenu.Items.Add(qrCodeItem);
+            _installedMenu.Opening += OnInstalledMenuOpening;
+            _installedList.ContextMenuStrip = _installedMenu;
+            _installedList.MouseDown += OnInstalledListMouseDown;
 
             layout.Controls.Add(top, 0, 0);
             layout.Controls.Add(_installedList, 0, 1);
@@ -803,6 +815,67 @@ namespace LxMusicSourceManager
         {
             if (_busy || _installedList.SelectedItems.Count == 0) return;
             ActivateSelectedInstalledSource();
+        }
+
+        private void OnInstalledListMouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Right) return;
+            ListViewHitTestInfo hit = _installedList.HitTest(e.Location);
+            if (hit.Item == null)
+            {
+                _installedList.SelectedItems.Clear();
+                return;
+            }
+            if (!hit.Item.Selected)
+            {
+                _installedList.SelectedItems.Clear();
+                hit.Item.Selected = true;
+            }
+            hit.Item.Focused = true;
+        }
+
+        private void OnInstalledMenuOpening(object sender, CancelEventArgs e)
+        {
+            if (_busy || _installedList.SelectedItems.Count == 0) e.Cancel = true;
+        }
+
+        private void OnInstalledMenuSetActiveClick(object sender, EventArgs e)
+        {
+            if (_busy) return;
+            ActivateSelectedInstalledSource();
+        }
+
+        private void OnInstalledMenuQrCodeClick(object sender, EventArgs e)
+        {
+            if (_busy || _installedList.SelectedItems.Count == 0) return;
+            ListViewItem row = _installedList.SelectedItems[0];
+            string id = row.Tag as string;
+            string name = row.SubItems.Count > 1 ? row.SubItems[1].Text : "";
+            string url = LxCore.GetOriginalUrlForInstalledSource(_dataDir, id);
+            if (string.IsNullOrEmpty(url) && _onlineSources != null)
+            {
+                foreach (OnlineSource source in _onlineSources)
+                {
+                    if (source == null || !string.Equals(source.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
+                    url = source.OriginalUrl;
+                    if (!string.IsNullOrEmpty(url)) break;
+                }
+            }
+            if (string.IsNullOrEmpty(url))
+            {
+                MessageBox.Show(this,
+                    "没有找到这个已安装音源的原始在线链接。\r\n\r\n只有通过本工具导入并保存了追踪信息的音源才能生成原始链接二维码。",
+                    "无法生成二维码", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            try
+            {
+                using (QrCodeForm dialog = new QrCodeForm(name, url, Icon))
+                {
+                    dialog.ShowDialog(this);
+                }
+            }
+            catch (Exception error) { ShowError("生成二维码失败", error); }
         }
 
         private async void OnLaunchClick(object sender, EventArgs e)

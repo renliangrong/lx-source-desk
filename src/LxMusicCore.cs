@@ -135,7 +135,7 @@ namespace LxMusicSourceManager
             handler.MaxAutomaticRedirections = 10;
             HttpClient client = new HttpClient(handler);
             client.Timeout = TimeSpan.FromSeconds(25);
-            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.2.5");
+            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.3.0");
             client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "text/html,application/javascript,text/plain,*/*");
             client.DefaultRequestHeaders.TryAddWithoutValidation("Cache-Control", "no-cache");
             return client;
@@ -623,7 +623,7 @@ namespace LxMusicSourceManager
         }
 
         public static List<InstalledEntry> GetInstalled(string dataDir)
-        {
+            {
             List<InstalledEntry> result = new List<InstalledEntry>();
             string apiPath = UserApiPath(dataDir);
             if (!File.Exists(apiPath)) return result;
@@ -656,6 +656,21 @@ namespace LxMusicSourceManager
                 });
             }
             return result;
+        }
+
+        public static string GetOriginalUrlForInstalledSource(string dataDir, string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            Manifest manifest = LoadManifest(ManifestPath(dataDir));
+            foreach (KeyValuePair<string, ManifestEntry> pair in manifest.urls)
+            {
+                if (pair.Value == null || pair.Value.id != id) continue;
+                Uri uri;
+                if (!Uri.TryCreate(pair.Key, UriKind.Absolute, out uri)) continue;
+                if (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) continue;
+                return pair.Key;
+            }
+            return null;
         }
 
         public static ChangeSummary ImportDownloaded(
@@ -1151,7 +1166,7 @@ namespace LxMusicSourceManager
                 using (HttpClient client = new HttpClient(handler))
                 {
                     client.Timeout = Timeout.InfiniteTimeSpan;
-                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.2.5");
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.3.0");
                     using (CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromMinutes(20)))
                     using (HttpResponseMessage response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false))
                     {
