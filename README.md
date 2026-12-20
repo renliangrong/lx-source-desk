@@ -52,8 +52,8 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 
 ### 在线音源页
 
-- **刷新列表**：重新读取 `https://lxmusic.app/sources` 的 22 个音源。
-- 勾选一个或多个音源；也可以“全选”或“清空选择”。
+- **刷新列表**：按钮位于列表下方、“导入选中”左侧；重新读取 `https://lxmusic.app/sources` 的 22 个音源。
+- 可以逐行勾选一个或多个音源；编号列下方有一个 **全选** 复选框，点一次选中全部，再点一次取消全部勾选。手动改动单行后，全选框也会同步状态；不再提供单独的“清空选择”按钮。
 - **优先用加速链接**：勾选后先走 `ghproxy.net` 加速链接，失败再试原始 GitHub 链接。
 - **导入/更新后，把最后一个变更的音源设为当前音源**：勾选后，导入完成时把本次最后新增/更新的源设为当前音源；不勾选就不改当前音源。
 - **导入选中**：下载、校验、写入。处理状态列显示：已新增、已更新、已存在（内容相同）、已跳过（同名旧版本）、下载失败等。
@@ -69,7 +69,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 ### 已安装音源页
 
 - 查看 LX Music 当前的 `user_api.json` 中所有自定义源，显示版本、当前使用（绿色行）和是否被自动更新追踪。
-- **设为当前音源**：先选择一行，再点按钮；需要 LX Music 已退出。重新打开 LX Music 后生效。
+- **设为当前音源**：先选择一行，再点按钮，或直接双击该行；需要 LX Music 已退出。重新打开 LX Music 后生效。
 - **一键更新**：自动完成“安装检查 → 关闭 LX Music（如果正在运行）→ 下载 → 写入 → 按需重新打开”。只更新已经安装且能匹配到的音源，不新增，也不改当前音源；如果还没有已安装音源，会提示先使用“一键导入全部”。
 - **启动 LX Music**：自动找到并启动 `lx-music-desktop.exe`。如果未检测到安装，会询问是否自动下载并安装官方最新版；确认后自动下载约 120 MB 安装包、静默安装到当前用户目录，并启动 LX Music。也支持用环境变量 `LX_MUSIC_EXE` 指向自定义位置。
 
@@ -155,7 +155,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 - `LxMusicCore.cs`：在线列表解析、HttpClient 下载、脚本元数据解析、SHA-256、zlib 压缩/解压、JSON 读写、导入/更新/启用逻辑，以及 LX Music 检测、自动安装、关闭、首次初始化和 Gitee 安装包源解析；
 - `MainForm.cs`：WinForms 手动操作界面；
 - `Program.cs`：程序入口和 `--data-dir` 参数；
-- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.2.1` 等程序集元数据。
+- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.2.2` 等程序集元数据。
 
 `assets/` 中是应用图标文件（`icon.png`、多尺寸 `app.ico`）和预览图；`tools/generate_icon.py` 是图标的生成脚本。编译时会把 `assets/app.ico` 写入 EXE 图标资源，并作为 WinForms 窗口/任务栏图标加载。
 

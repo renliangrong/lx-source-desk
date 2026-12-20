@@ -24,8 +24,6 @@ namespace LxMusicSourceManager
         private ToolStripStatusLabel _statusLabel;
         private ToolStripStatusLabel _pathLabel;
         private Button _btnRefreshOnline;
-        private Button _btnSelectAll;
-        private Button _btnSelectNone;
         private Button _btnImport;
         private Button _btnOneClickImport;
         private Button _btnSetActive;
@@ -33,8 +31,10 @@ namespace LxMusicSourceManager
         private Button _btnLaunch;
         private CheckBox _chkUseAfterImport;
         private CheckBox _chkMirror;
+        private CheckBox _chkSelectAllRows;
         private List<OnlineSource> _onlineSources = new List<OnlineSource>();
         private bool _busy;
+        private bool _syncingOnlineSelection;
         private int _downloadDone;
 
         public MainForm(string dataDir)
@@ -154,16 +154,7 @@ namespace LxMusicSourceManager
             _lblFeedInfo.Text = "正在读取在线音源列表…";
             _lblFeedInfo.ForeColor = _mutedText;
             _lblFeedInfo.Margin = new Padding(2, 11, 14, 0);
-            _btnRefreshOnline = MakeButton("刷新列表", 96);
-            _btnRefreshOnline.Click += OnRefreshOnlineClick;
-            _btnSelectAll = MakeButton("全选", 72);
-            _btnSelectAll.Click += OnSelectAllClick;
-            _btnSelectNone = MakeButton("清空选择", 88);
-            _btnSelectNone.Click += OnSelectNoneClick;
             top.Controls.Add(_lblFeedInfo);
-            top.Controls.Add(_btnRefreshOnline);
-            top.Controls.Add(_btnSelectAll);
-            top.Controls.Add(_btnSelectNone);
 
             _onlineList = new ListView();
             _onlineList.Dock = DockStyle.Fill;
@@ -180,9 +171,15 @@ namespace LxMusicSourceManager
             _onlineList.Columns.Add("版本", 180);
             _onlineList.Columns.Add("处理状态", 290);
             _onlineList.Resize += OnOnlineListResize;
+            _onlineList.ItemChecked += OnOnlineItemChecked;
 
             FlowLayoutPanel bottom = MakeTopBar();
             bottom.Padding = new Padding(0, 5, 0, 0);
+            _chkSelectAllRows = new CheckBox();
+            _chkSelectAllRows.AutoSize = true;
+            _chkSelectAllRows.Text = "全选";
+            _chkSelectAllRows.Margin = new Padding(2, 8, 16, 0);
+            _chkSelectAllRows.CheckedChanged += OnSelectAllRowsChanged;
             _chkUseAfterImport = new CheckBox();
             _chkUseAfterImport.AutoSize = true;
             _chkUseAfterImport.Text = "导入/更新后，把最后一个变更的音源设为当前音源";
@@ -197,8 +194,13 @@ namespace LxMusicSourceManager
             _btnOneClickImport = MakeButton("一键导入全部", 145);
             _btnOneClickImport.Height = 34;
             _btnOneClickImport.Click += OnOneClickImportClick;
+            _btnRefreshOnline = MakeButton("刷新列表", 96);
+            _btnRefreshOnline.Height = 34;
+            _btnRefreshOnline.Click += OnRefreshOnlineClick;
+            bottom.Controls.Add(_chkSelectAllRows);
             bottom.Controls.Add(_chkUseAfterImport);
             bottom.Controls.Add(_chkMirror);
+            bottom.Controls.Add(_btnRefreshOnline);
             bottom.Controls.Add(_btnImport);
             bottom.Controls.Add(_btnOneClickImport);
 
@@ -239,6 +241,7 @@ namespace LxMusicSourceManager
             _installedList.Columns.Add("当前使用", 115);
             _installedList.Columns.Add("自动更新追踪", 125);
             _installedList.SelectedIndexChanged += delegate { UpdateActions(); };
+            _installedList.ItemActivate += OnInstalledItemActivate;
             _installedList.Resize += OnInstalledListResize;
 
             FlowLayoutPanel bottom = MakeTopBar();
@@ -311,8 +314,7 @@ namespace LxMusicSourceManager
         {
             bool idle = !_busy;
             _btnRefreshOnline.Enabled = idle;
-            _btnSelectAll.Enabled = idle && _onlineList.Items.Count > 0;
-            _btnSelectNone.Enabled = idle && _onlineList.Items.Count > 0;
+            _chkSelectAllRows.Enabled = idle && _onlineList.Items.Count > 0;
             _btnImport.Enabled = idle && _onlineList.Items.Count > 0;
             _btnOneClickImport.Enabled = idle;
             _btnSetActive.Enabled = idle && _installedList.SelectedItems.Count > 0;
@@ -321,6 +323,7 @@ namespace LxMusicSourceManager
             _chkUseAfterImport.Enabled = idle;
             _chkMirror.Enabled = idle;
             _btnImport.Text = idle ? "导入选中" : "处理中…";
+            SyncOnlineSelectAllCheckBox();
         }
 
         private async void OnFormShown(object sender, EventArgs e)
@@ -351,6 +354,7 @@ namespace LxMusicSourceManager
         private void PopulateOnlineList(FeedResult feed)
         {
             _onlineSources = feed.Sources;
+            _syncingOnlineSelection = true;
             _onlineList.BeginUpdate();
             try
             {
@@ -369,10 +373,52 @@ namespace LxMusicSourceManager
                     _onlineList.Items.Add(item);
                 }
             }
-            finally { _onlineList.EndUpdate(); }
+            finally
+            {
+                _onlineList.EndUpdate();
+                _syncingOnlineSelection = false;
+            }
             string updated = string.IsNullOrEmpty(feed.Updated) ? "" : "｜页面更新于 " + feed.Updated;
             _lblFeedInfo.Text = string.Format("共 {0} 个在线音源{1}｜勾选后点“导入选中”", _onlineSources.Count, updated);
             UpdateActions();
+        }
+
+        private void SyncOnlineSelectAllCheckBox()
+        {
+            bool allSelected = _onlineList.Items.Count > 0;
+            if (allSelected)
+            {
+                foreach (ListViewItem item in _onlineList.Items)
+                {
+                    if (!item.Checked) { allSelected = false; break; }
+                }
+            }
+            bool previous = _syncingOnlineSelection;
+            _syncingOnlineSelection = true;
+            try
+            {
+                if (_chkSelectAllRows.Checked != allSelected) _chkSelectAllRows.Checked = allSelected;
+            }
+            finally { _syncingOnlineSelection = previous; }
+        }
+
+        private void OnSelectAllRowsChanged(object sender, EventArgs e)
+        {
+            if (_syncingOnlineSelection) return;
+            bool check = _chkSelectAllRows.Checked;
+            _syncingOnlineSelection = true;
+            try
+            {
+                foreach (ListViewItem item in _onlineList.Items) item.Checked = check;
+            }
+            finally { _syncingOnlineSelection = false; }
+            UpdateActions();
+        }
+
+        private void OnOnlineItemChecked(object sender, ItemCheckedEventArgs e)
+        {
+            if (_syncingOnlineSelection) return;
+            SyncOnlineSelectAllCheckBox();
         }
 
         private void UpdateOnlineStates()
@@ -404,18 +450,6 @@ namespace LxMusicSourceManager
             finally { SetBusy(false); }
         }
 
-        private void OnSelectAllClick(object sender, EventArgs e)
-        {
-            foreach (ListViewItem item in _onlineList.Items) item.Checked = true;
-            UpdateActions();
-        }
-
-        private void OnSelectNoneClick(object sender, EventArgs e)
-        {
-            foreach (ListViewItem item in _onlineList.Items) item.Checked = false;
-            UpdateActions();
-        }
-
         private void RefreshInstalledView()
         {
             List<InstalledEntry> entries = LxCore.GetInstalled(_dataDir);
@@ -445,7 +479,8 @@ namespace LxMusicSourceManager
                     _installedList.Items.Add(item);
                 }
                 _lblInstalledInfo.Text = "已安装 " + entries.Count + " 个自定义源" +
-                    (string.IsNullOrEmpty(activeName) ? "" : "｜当前：" + activeName);
+                    (string.IsNullOrEmpty(activeName) ? "" : "｜当前：" + activeName) +
+                    (entries.Count > 0 ? "｜双击可设为当前音源" : "");
             }
             finally { _installedList.EndUpdate(); }
             UpdateActions();
@@ -837,6 +872,12 @@ namespace LxMusicSourceManager
                 SetStatus("当前音源设置已更新。");
             }
             catch (Exception error) { ShowError("设置当前音源失败", error); }
+        }
+
+        private void OnInstalledItemActivate(object sender, EventArgs e)
+        {
+            if (_busy || _installedList.SelectedItems.Count == 0) return;
+            OnSetActiveClick(sender, e);
         }
 
         private async void OnLaunchClick(object sender, EventArgs e)
