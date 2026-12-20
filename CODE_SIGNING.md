@@ -44,11 +44,13 @@ When the user clicks **刷新列表** / **导入选中** / **检查并更新已�
 - `https://lxmusic.app/sources` — the public list page shown in the application UI;
 - the original GitHub raw links and optional accelerator links displayed in that list — to download the selected or tracked custom-source scripts.
 
-No filename, account information, telemetry, or other personal information is uploaded by LxSourceDesk. Catalog metadata and downloaded third-party scripts are stored locally. The program does not execute downloaded scripts itself; LX Music may load a script when the user selects or restarts with that source. Third-party LX Music sources are separate software and may contact their own endpoints when used by LX Music.
+When **启动 LX Music** is clicked and LX Music is not installed, after an explicit confirmation dialog the program contacts `https://github.com/lyswhut/lx-music-desktop/releases/latest`, the official `github.com/lyswhut/lx-music-desktop` release asset URL (for the Windows x64 installer), and checks `%LOCALAPPDATA%\lx-music-desktop-updater\pending` for an existing official installer cache. It downloads the official installer to the local temp folder, validates it, and runs it with the NSIS `/S` silent-install option so the official installer installs LX Music for the current user.
+
+No filename, account information, telemetry, or other personal information is uploaded by LxSourceDesk. Catalog metadata and downloaded third-party scripts are stored locally. The program does not execute downloaded source scripts itself; LX Music may load a script when the user selects or restarts with that source. Third-party LX Music sources are separate software and may contact their own endpoints when used by LX Music. The LX Music installer is software from the separate official `lyswhut/lx-music-desktop` project and performs its own installation normally when the user chooses to install it.
 
 ## Local changes and removal
 
-LxSourceDesk is a portable application with no installer. It does not create services, scheduled tasks, registry auto-start entries, or browser extensions. It changes LX Music's `user_api.json` and optionally `config_v2.json` only after an explicit user action, checks that LX Music is exited first, and creates timestamped backups before writing.
+LxSourceDesk is a portable application with no installer. It does not create services, scheduled tasks, registry auto-start entries, or browser extensions. It changes LX Music's `user_api.json` and optionally `config_v2.json` only after an explicit user action, checks that LX Music is exited first, and creates timestamped backups before writing. Its optional auto-install action runs the separate official LX Music installer only after the user confirms; that installer creates LX Music's normal shortcuts/uninstall registration.
 
 To remove the application, delete its program folder. Its effects inside LX Music can be reverted by restoring the generated `user_api.json.bak-*` / `config_v2.json.bak-*` backups while LX Music is closed. Any third-party custom source content is outside this project's control and is provided by the source list the user chooses to use.
 

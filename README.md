@@ -71,8 +71,19 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 - **刷新已安装**：重新从磁盘读取。
 - **设为当前音源**：先选择一行，再点按钮；需要 LX Music 已退出。重新打开 LX Music 后生效。
 - **检查并更新已安装**：重新读取在线列表并下载检查；只更新已安装且能匹配到的源（优先按追踪清单，其次按脚本 `@name`），不新增音源，不改当前音源。
-- **启动 LX Music**：尝试自动找到并启动 `lx-music-desktop.exe`；如果找不到，可设置环境变量 `LX_MUSIC_EXE` 为完整路径。
+- **启动 LX Music**：自动找到并启动 `lx-music-desktop.exe`。如果未检测到安装，会询问是否自动下载并安装官方最新版；确认后自动下载约 120 MB 安装包、静默安装到当前用户目录，并启动 LX Music。也支持用环境变量 `LX_MUSIC_EXE` 指向自定义位置。
 - **打开数据目录**：在文件资源管理器中打开 `LxDatas`。
+
+### 未安装 LX Music 时自动安装
+
+点击“启动 LX Music”时如果找不到 `lx-music-desktop.exe`，程序会显示确认框。选择“是”后：
+
+1. 访问 LX Music 官方仓库的 `releases/latest`，解析最新版本和 Windows x64 安装包；
+2. 如果 `%LOCALAPPDATA%\lx-music-desktop-updater\pending` 里已有同一版本的官方安装包缓存，会直接复用；
+3. 否则用 HTTPS 从 GitHub 官方 Release 下载到 `%TEMP%\LxSourceDesk\`，并校验文件大小和 PE 头；
+4. 调用官方 NSIS 安装包的 `/S` 静默安装，等待安装完成后自动启动 LX Music。
+
+如果在线查询失败，会尝试使用本机已有的官方更新缓存。安装包和安装后的 LX Music 属于 `lyswhut/lx-music-desktop` 官方项目，本工具不会修改安装包，也不会将安装包上传到任何地方。
 
 ### 写入前必须退出 LX Music
 
@@ -127,6 +138,8 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 - `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.0.0` 等程序集元数据。
 
 `assets/` 中是应用图标文件（`icon.png`、多尺寸 `app.ico`）和预览图；`tools/generate_icon.py` 是图标的生成脚本。编译时会把 `assets/app.ico` 写入 EXE 图标资源，并作为 WinForms 窗口/任务栏图标加载。
+
+`LxMusicCore.cs` 还负责未安装时的 LX Music 检测：通过 GitHub 官方 Release 页面解析 Windows x64 安装包，校验并下载，再以 `/S` 静默安装。
 
 本程序使用 Windows 自带的 .NET Framework 4.x `csc.exe` 编译，没有第三方依赖。在仓库根目录直接运行：
 

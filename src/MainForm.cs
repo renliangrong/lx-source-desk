@@ -713,33 +713,31 @@ namespace LxMusicSourceManager
             finally { SetBusy(false); }
         }
 
-        private static string FindLxMusicExe()
+        private async void OnLaunchClick(object sender, EventArgs e)
         {
-            List<string> candidates = new List<string>();
-            string configured = Environment.GetEnvironmentVariable("LX_MUSIC_EXE");
-            if (!string.IsNullOrEmpty(configured)) candidates.Add(configured);
-            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            candidates.Add(Path.Combine(local, "Programs", "lx-music-desktop", "lx-music-desktop.exe"));
-            string pf = Environment.GetEnvironmentVariable("ProgramFiles");
-            if (!string.IsNullOrEmpty(pf)) candidates.Add(Path.Combine(pf, "lx-music-desktop", "lx-music-desktop.exe"));
-            string pf86 = Environment.GetEnvironmentVariable("ProgramFiles(x86)");
-            if (!string.IsNullOrEmpty(pf86)) candidates.Add(Path.Combine(pf86, "lx-music-desktop", "lx-music-desktop.exe"));
-            foreach (string candidate in candidates)
-            {
-                try { if (File.Exists(candidate)) return candidate; } catch { }
-            }
-            return null;
-        }
-
-        private void OnLaunchClick(object sender, EventArgs e)
-        {
-            string exe = FindLxMusicExe();
+            if (_busy) return;
+            string exe = LxCore.FindLxMusicExe();
             if (string.IsNullOrEmpty(exe))
             {
-                MessageBox.Show(this,
-                    "找不到 lx-music-desktop.exe。\r\n请把环境变量 LX_MUSIC_EXE 设置为 LX Music 主程序的完整路径，然后重新打开本程序。",
-                    "找不到 LX Music", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
+                string question = "未检测到 LX Music。\r\n\r\n是否自动下载并安装官方最新版？\r\n" +
+                    "程序会从 GitHub 的官方发布页下载约 120 MB 的安装包，静默安装到当前用户目录，完成后自动启动 LX Music。\r\n\r\n" +
+                    "选择“是”开始自动安装，选择“否”取消。";
+                DialogResult answer = MessageBox.Show(this, question, "自动安装 LX Music", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
+                if (answer != DialogResult.Yes) return;
+
+                SetBusy(true);
+                try
+                {
+                    Progress<string> progress = new Progress<string>(delegate(string text) { SetStatus(text); });
+                    exe = await LxCore.EnsureLxMusicInstalledAsync(progress);
+                }
+                catch (Exception error)
+                {
+                    SetStatus("安装 LX Music 失败：" + error.Message);
+                    ShowError("安装 LX Music 失败", error);
+                    return;
+                }
+                finally { SetBusy(false); }
             }
             try
             {

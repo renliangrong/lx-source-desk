@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -939,6 +940,227 @@ namespace LxMusicSourceManager
             ChangeSummary summary = new ChangeSummary();
             ActivateInternal(dataDir, id, summary, null);
             return summary;
+        }
+
+        // ---------- LX Music 安装检测、下载与静默安装 ----------
+
+        private const string LxMusicLatestReleaseUrl = "https://github.com/lyswhut/lx-music-desktop/releases/latest";
+        private const string LxMusicRepositoryUrl = "https://github.com/lyswhut/lx-music-desktop";
+        private const long MinLxMusicInstallerBytes = 30L * 1024L * 1024L;
+
+        public static string FindLxMusicExe()
+        {
+            List<string> candidates = new List<string>();
+            string configured = Environment.GetEnvironmentVariable("LX_MUSIC_EXE");
+            if (!string.IsNullOrEmpty(configured)) candidates.Add(configured);
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            candidates.Add(Path.Combine(local, "Programs", "lx-music-desktop", "lx-music-desktop.exe"));
+            string pf = Environment.GetEnvironmentVariable("ProgramFiles");
+            if (!string.IsNullOrEmpty(pf)) candidates.Add(Path.Combine(pf, "lx-music-desktop", "lx-music-desktop.exe"));
+            string pf86 = Environment.GetEnvironmentVariable("ProgramFiles(x86)");
+            if (!string.IsNullOrEmpty(pf86)) candidates.Add(Path.Combine(pf86, "lx-music-desktop", "lx-music-desktop.exe"));
+            foreach (string candidate in candidates)
+            {
+                try { if (File.Exists(candidate)) return candidate; }
+                catch { }
+            }
+            return null;
+        }
+
+        private static string LxMusicUpdaterPendingDir()
+        {
+            string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return Path.Combine(local, "lx-music-desktop-updater", "pending");
+        }
+
+        private static bool IsValidLxMusicInstaller(string path)
+        {
+            try
+            {
+                FileInfo info = new FileInfo(path);
+                if (!info.Exists || info.Length < MinLxMusicInstallerBytes) return false;
+                using (FileStream stream = File.OpenRead(path))
+                {
+                    int first = stream.ReadByte();
+                    int second = stream.ReadByte();
+                    return first == 'M' && second == 'Z';
+                }
+            }
+            catch { return false; }
+        }
+
+        public static string FindCachedLxMusicInstaller()
+        {
+            try
+            {
+                string dir = LxMusicUpdaterPendingDir();
+                if (!Directory.Exists(dir)) return null;
+                foreach (string path in Directory.GetFiles(dir, "lx-music-desktop-*-x64-Setup.exe").OrderByDescending(delegate(string p) { return File.GetLastWriteTimeUtc(p); }))
+                {
+                    if (IsValidLxMusicInstaller(path)) return path;
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        public static string ExtractLatestLxMusicTag(Uri releaseUri)
+        {
+            if (releaseUri == null) throw new Exception("无法解析 LX Music 最新版本地址");
+            string[] segments = releaseUri.AbsolutePath.TrimEnd('/').Split('/');
+            if (segments.Length < 2 || segments[segments.Length - 2] != "tag")
+                throw new Exception("无法从 LX Music 发布页地址解析版本号：" + releaseUri);
+            return Uri.UnescapeDataString(segments[segments.Length - 1]);
+        }
+
+        public static string FindLxMusicInstallerUrlInAssets(string assetsHtml)
+        {
+            if (string.IsNullOrEmpty(assetsHtml)) throw new Exception("官方发布页返回了空内容");
+            foreach (Match match in Regex.Matches(assetsHtml, @"href=""([^""]+)"""))
+            {
+                string href = WebUtility.HtmlDecode(match.Groups[1].Value).Trim();
+                if (!Regex.IsMatch(href, @"/lyswhut/lx-music-desktop/releases/download/[^/]+/lx-music-desktop-v[^/]+-x64-Setup\.exe$", RegexOptions.IgnoreCase)) continue;
+                if (href.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || href.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return href;
+                return "https://github.com" + (href.StartsWith("/", StringComparison.Ordinal) ? href : "/" + href);
+            }
+            throw new Exception("没有在 LX Music 官方发布页找到 Windows x64 安装包");
+        }
+
+        public static async Task<string> GetLatestLxMusicInstallerUrlAsync()
+        {
+            using (HttpResponseMessage response = await Http.GetAsync(LxMusicLatestReleaseUrl, HttpCompletionOption.ResponseHeadersRead).ConfigureAwait(false))
+            {
+                if (!response.IsSuccessStatusCode) throw new Exception("查询 LX Music 最新版本失败：HTTP " + (int)response.StatusCode);
+                if (response.RequestMessage == null || response.RequestMessage.RequestUri == null) throw new Exception("无法获取 LX Music 最新版本地址");
+                string tag = ExtractLatestLxMusicTag(response.RequestMessage.RequestUri);
+                string assetsUrl = LxMusicRepositoryUrl + "/releases/expanded_assets/" + Uri.EscapeDataString(tag);
+                string html = await FetchTextAsync(assetsUrl, 2).ConfigureAwait(false);
+                return FindLxMusicInstallerUrlInAssets(html);
+            }
+        }
+
+        public static async Task DownloadLxMusicInstallerAsync(string url, string destinationPath, IProgress<string> progress)
+        {
+            if (string.IsNullOrEmpty(url) || string.IsNullOrEmpty(destinationPath)) throw new Exception("下载地址或保存路径为空");
+            if (IsValidLxMusicInstaller(destinationPath)) return;
+            string directory = Path.GetDirectoryName(destinationPath);
+            if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+            string partPath = destinationPath + ".part-" + Guid.NewGuid().ToString("N");
+            try
+            {
+                HttpClientHandler handler = new HttpClientHandler();
+                handler.AllowAutoRedirect = true;
+                handler.AutomaticDecompression = DecompressionMethods.None;
+                using (HttpClient client = new HttpClient(handler))
+                {
+                    client.Timeout = Timeout.InfiniteTimeSpan;
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.1");
+                    using (CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromMinutes(20)))
+                    using (HttpResponseMessage response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false))
+                    {
+                        if (!response.IsSuccessStatusCode) throw new Exception("下载 LX Music 安装包失败：HTTP " + (int)response.StatusCode);
+                        long total = response.Content.Headers.ContentLength ?? -1;
+                        long received = 0;
+                        long lastReported = 0;
+                        using (Stream input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
+                        using (FileStream output = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, 131072, true))
+                        {
+                            byte[] buffer = new byte[131072];
+                            while (true)
+                            {
+                                int read = await input.ReadAsync(buffer, 0, buffer.Length).ConfigureAwait(false);
+                                if (read <= 0) break;
+                                await output.WriteAsync(buffer, 0, read).ConfigureAwait(false);
+                                received += read;
+                                if (progress != null && (received - lastReported >= 1048576L || (total > 0 && received >= total)))
+                                {
+                                    lastReported = received;
+                                    if (total > 0)
+                                        progress.Report(string.Format("正在下载 LX Music 安装包… {0:0.0} / {1:0.0} MB", received / 1048576.0, total / 1048576.0));
+                                    else
+                                        progress.Report(string.Format("正在下载 LX Music 安装包… {0:0.0} MB", received / 1048576.0));
+                                }
+                            }
+                        }
+                    }
+                }
+                if (!IsValidLxMusicInstaller(partPath))
+                    throw new Exception("下载的 LX Music 安装包无效（文件过小或格式不正确）");
+                if (File.Exists(destinationPath)) File.Delete(destinationPath);
+                File.Move(partPath, destinationPath);
+            }
+            catch
+            {
+                try { if (File.Exists(partPath)) File.Delete(partPath); } catch { }
+                throw;
+            }
+        }
+
+        public static async Task<string> EnsureLxMusicInstalledAsync(IProgress<string> progress)
+        {
+            string installer = null;
+            Exception onlineError = null;
+            try
+            {
+                if (progress != null) progress.Report("正在查询 LX Music 官方最新版本…");
+                string url = await GetLatestLxMusicInstallerUrlAsync().ConfigureAwait(false);
+                string fileName = Path.GetFileName(new Uri(url).LocalPath);
+                string cachedExact = Path.Combine(LxMusicUpdaterPendingDir(), fileName);
+                if (IsValidLxMusicInstaller(cachedExact))
+                {
+                    installer = cachedExact;
+                    if (progress != null) progress.Report("发现本机已有最新版安装包：" + fileName);
+                }
+                else
+                {
+                    string tempDir = Path.Combine(Path.GetTempPath(), "LxSourceDesk");
+                    string destination = Path.Combine(tempDir, fileName);
+                    if (progress != null) progress.Report("正在下载官方最新版：" + fileName);
+                    await DownloadLxMusicInstallerAsync(url, destination, progress).ConfigureAwait(false);
+                    installer = destination;
+                }
+            }
+            catch (Exception error)
+            {
+                onlineError = error;
+            }
+
+            if (installer == null)
+            {
+                installer = FindCachedLxMusicInstaller();
+                if (installer != null && progress != null)
+                    progress.Report("在线获取失败，改用本机已有的 LX Music 安装包缓存。");
+            }
+            if (installer == null)
+                throw new Exception("无法获取 LX Music 安装包：" + (onlineError == null ? "未知错误" : onlineError.Message));
+
+            if (progress != null) progress.Report("正在静默安装 LX Music，请稍候…");
+            return await InstallLxMusicAsync(installer).ConfigureAwait(false);
+        }
+
+        public static async Task<string> InstallLxMusicAsync(string installerPath)
+        {
+            if (!IsValidLxMusicInstaller(installerPath)) throw new Exception("LX Music 安装包无效：" + installerPath);
+            ProcessStartInfo startInfo = new ProcessStartInfo();
+            startInfo.FileName = installerPath;
+            startInfo.Arguments = "/S";
+            startInfo.UseShellExecute = false;
+            startInfo.CreateNoWindow = true;
+            int exitCode;
+            using (Process process = Process.Start(startInfo))
+            {
+                if (process == null) throw new Exception("无法启动 LX Music 安装程序");
+                await Task.Run(delegate { process.WaitForExit(); }).ConfigureAwait(false);
+                exitCode = process.ExitCode;
+            }
+            if (exitCode != 0) throw new Exception("LX Music 安装程序返回错误码 " + exitCode);
+            for (int i = 0; i < 40; i++)
+            {
+                string exe = FindLxMusicExe();
+                if (!string.IsNullOrEmpty(exe)) return exe;
+                await Task.Delay(500).ConfigureAwait(false);
+            }
+            throw new Exception("安装程序已结束，但仍未找到 lx-music-desktop.exe。请检查安装是否被系统安全软件拦截。");
         }
     }
 }
