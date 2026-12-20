@@ -49,11 +49,28 @@ namespace LxMusicSourceManager
             BackColor = _pageBack;
             try { Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point); }
             catch { Font = SystemFonts.MessageBoxFont; }
-            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+            LoadApplicationIcon();
 
             BuildUi();
             if (Environment.GetEnvironmentVariable("LX_GUI_TEST_NO_AUTOLOAD") != "1")
                 Shown += OnFormShown;
+        }
+
+        private void LoadApplicationIcon()
+        {
+            try
+            {
+                using (Stream stream = typeof(MainForm).Assembly.GetManifestResourceStream("LxSourceDesk.app.ico"))
+                {
+                    if (stream != null)
+                    {
+                        Icon = new System.Drawing.Icon(stream);
+                        return;
+                    }
+                }
+            }
+            catch { }
+            try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         }
 
         private Button MakeButton(string text, int width)

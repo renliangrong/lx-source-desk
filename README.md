@@ -2,6 +2,8 @@
 
 **LX Music 音源桌面管理器（C# WinForms）**
 
+![LxSourceDesk 图标](assets/icon.png)
+
 一个可以直接用鼠标操作的 Windows 桌面程序：查看在线音源、勾选导入、查看已安装源、设为当前音源、检查并更新已安装源、启动 LX Music。
 
 > 本项目是第三方开源工具，**不是 LX Music 官方项目**。
@@ -112,12 +114,15 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 - `MainForm.cs`：WinForms 手动操作界面；
 - `Program.cs`：程序入口和 `--data-dir` 参数。
 
+`assets/` 中是应用图标文件（`icon.png`、多尺寸 `app.ico`）和预览图；`tools/generate_icon.py` 是图标的生成脚本。编译时会把 `assets/app.ico` 写入 EXE 图标资源，并作为 WinForms 窗口/任务栏图标加载。
+
 本程序使用 Windows 自带的 .NET Framework 4.x `csc.exe` 编译，没有第三方依赖。源码编码为 UTF-8；重新编译示例（在 `lx-music-source-manager` 目录执行）：
 
 ```powershell
 $csc = "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
 $src = ".\src"
 & $csc /target:winexe /platform:x64 /optimize+ /codepage:65001 `
+  /win32icon:assets\app.ico /resource:assets\app.ico,LxSourceDesk.app.ico `
   /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll `
   /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll `
   /reference:System.IO.Compression.dll /reference:System.Net.Http.dll `
