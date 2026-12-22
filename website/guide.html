@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LxSourceDesk 使用指南 - 导入、更新与切换音源</title>
+  <meta name="description" content="按步骤使用 LxSourceDesk 导入、更新、切换 LX Music 自定义音源，并下载 LX Music 官方软件。">
+  <meta name="robots" content="index,follow">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F4F7F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D1712" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="LxSourceDesk 使用指南">
+  <meta property="og:description" content="启动、导入、更新、切换音源，以及播放前安装 LX Music。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM information">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "HowTo",
+    "name": "使用 LxSourceDesk 管理 LX Music 自定义音源",
+    "inLanguage": "zh-CN",
+    "step": [
+      { "@type": "HowToStep", "name": "启动程序", "text": "解压后双击打开LX音源管理器.cmd。" },
+      { "@type": "HowToStep", "name": "一键导入", "text": "在在线音源页勾选音源并点一键导入。" },
+      { "@type": "HowToStep", "name": "播放音乐", "text": "如未安装 LX Music 桌面端，可按确认下载官方安装包，或到官方下载页手动安装。" }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="aurora-field"></div>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html"><img src="assets/icon.png" alt="">LxSourceDesk <span class="brand-sub">/ 音源管理器</span></a>
+      <input class="nav-switch" id="nav-switch" type="checkbox">
+      <label class="nav-toggle" for="nav-switch" aria-label="展开或收起导航菜单"><span></span></label>
+      <nav class="site-nav" aria-label="主导航">
+        <ul class="nav-links">
+          <li><a href="index.html">首页</a></li>
+          <li><a href="download.html">下载</a></li>
+          <li><a href="guide.html" aria-current="page">使用指南</a></li>
+          <li><a href="sources.html">在线音源</a></li>
+          <li><a href="faq.html">常见问题</a></li>
+          <li><a href="about.html">关于</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="content-page">
+    <div class="doc-head">
+      <ul class="doc-kicker"><li><a href="index.html">首页</a></li><li aria-current="page">使用指南</li></ul>
+      <h1 class="doc-title">使用指南</h1>
+      <p class="doc-summary">从启动程序到导入、更新、切换和分享音源，按下面步骤完成即可。</p>
+    </div>
+
+    <article class="paper">
+      <section class="sec" id="start">
+        <h2>启动程序</h2>
+        <div class="prose">
+          <p>解压后，在 Windows 文件资源管理器中双击 <code>打开LX音源管理器.cmd</code>。窗口标题会显示版本号，例如 <code>LX Music 音源管理器 v1.4.0</code>。</p>
+          <p>如果 LX Music 使用便携版，或数据目录不在默认位置，可以带参数启动：</p>
+          <p><code>打开LX音源管理器.cmd --data-dir "D:\Apps\lx-music-desktop\portable\userData\LxDatas"</code></p>
+        </div>
+      </section>
+
+      <section class="sec" id="import">
+        <h2>一键导入在线音源</h2>
+        <ol class="olist">
+          <li>打开「在线音源」页，必要时点「刷新列表」。</li>
+          <li>勾选需要的音源；也可以用编号列下方的「全选」。</li>
+          <li>默认勾选「优先用加速链接」。点「一键导入」。</li>
+          <li>未勾选任何音源时，程序会询问是否导入全部。选择导入全部后，列表中的多选框会全部选中。</li>
+        </ol>
+        <div class="prose"><p>下载期间按钮不可点击，状态栏和处理状态列会显示进度。导入不会自动改当前音源。完成后处理状态列会显示已新增、已更新、已存在、已跳过或下载失败。</p></div>
+      </section>
+
+      <section class="sec" id="update">
+        <h2>一键更新已安装音源</h2>
+        <div class="prose">
+          <p>「一键更新」只处理已经安装且能匹配到的音源，不新增，也不改当前音源。如果还没有已安装音源，请先使用「一键导入」。</p>
+          <p>一键导入和一键更新会自动检查 LX Music 是否安装、是否正在运行：需要写入时会先关闭，完成后按原状态决定是否重新打开。</p>
+        </div>
+      </section>
+
+      <section class="sec" id="switch">
+        <h2>设为当前音源</h2>
+        <div class="prose">
+          <p>打开「已安装音源」页，双击一行，或右键选择「设为当前音源」。当前使用的行会以绿色标出。</p>
+          <p>切换当前音源时请先退出 LX Music。重新打开后生效。</p>
+          <p>右键选择「删除音源」可以移除该已安装音源。删除前同样需要先退出 LX Music，写入前会自动备份。</p>
+        </div>
+      </section>
+
+      <section class="sec" id="qr">
+        <h2>二维码分享链接</h2>
+        <div class="prose">
+          <p>在在线音源行上右键「二维码安装」。弹窗会显示该音源的原始在线脚本链接，可复制后发给手机，再到 LX Music 的「自定义源管理 → 在线导入」中粘贴。</p>
+        </div>
+        <p style="margin-top:18px"><img src="assets/preview-qr.png" alt="二维码安装弹窗" style="max-width:420px;border-radius:12px;border:1px solid var(--glass-line)"></p>
+      </section>
+
+      <section class="sec" id="play">
+        <h2>播放音乐</h2>
+        <div class="prose">
+          <p>在线音源页底部的「播放音乐」会启动 <code>lx-music-desktop.exe</code>。如果尚未安装，程序会询问是否自动下载并静默安装官方最新版。下载和安装期间按钮不可点击，状态栏会显示进度。</p>
+          <p>也可以自行打开 <a href="https://lxmusic.app/download">LX Music 官方下载页</a>，或直接到 <a href="https://github.com/lyswhut/lx-music-desktop/releases">桌面端 GitHub Releases</a> 下载 Windows / macOS / Linux 版本。</p>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="footer-link" href="https://github.com/renliangrong/lx-source-desk">GitHub 开源仓库</a>
+      <a class="footer-link" href="https://lxmusic.app/download">LX Music 官方下载</a>
+      <a class="footer-link" href="https://lxmusic.app/">LX Music 官方站点</a>
+    </div>
+  </footer>
+</body>
+</html>

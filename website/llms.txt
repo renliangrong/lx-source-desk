@@ -1,0 +1,32 @@
+# LxSourceDesk
+
+> LxSourceDesk 是面向 Windows 的第三方开源工具，用来管理 LX Music（洛雪音乐）的自定义音源。它不是 LX Music 官方项目。当前版本 v1.4.0，许可 MIT。
+
+LxSourceDesk 只读写当前用户的 LX Music 数据目录，不提供歌曲，不托管第三方音源脚本。播放由 LX Music 完成。
+
+## 关键事实
+
+- 产品名：LxSourceDesk
+- 开发者：renliangrong
+- 平台：Windows 10 / 11 x64
+- 运行库：.NET Framework 4.8
+- 源码：https://github.com/renliangrong/lx-source-desk
+- 发布：https://github.com/renliangrong/lx-source-desk/releases
+- LX Music 官方站点：https://lxmusic.app/
+- LX Music 官方下载页：https://lxmusic.app/download
+- LX Music 桌面端：https://github.com/lyswhut/lx-music-desktop/releases
+- LX Music Android 官方版：https://github.com/lyswhut/lx-music-mobile/releases
+- LX Music iOS：目前没有官方版本；官方下载页提供 TF Apps 第三方入口 https://tfapps.store/?ref=DW59H7WG
+
+## 页面
+
+- [首页](index.html)：产品介绍、官方软件下载入口
+- [下载](download.html)：LxSourceDesk 安装包，以及 LX Music 官方桌面端 / Android / iOS 入口
+- [使用指南](guide.html)：启动、导入、更新、切换、二维码、播放
+- [在线音源](sources.html)：说明列表来自 https://lxmusic.app/sources
+- [常见问题](faq.html)：官方关系、下载、安装与导入
+- [关于](about.html)：项目边界、许可、隐私
+
+## 可选
+
+- [完整说明](llms-full.txt)

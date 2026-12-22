@@ -14,16 +14,17 @@ namespace LxMusicSourceManager
     public sealed class MainForm : Form
     {
         private readonly string _dataDir;
-        private readonly Color _pageBack = Color.FromArgb(246, 247, 249);
-        private readonly Color _mutedText = Color.FromArgb(90, 96, 105);
 
         private TabControl _tabs;
         private ListView _onlineList;
         private ListView _installedList;
         private ContextMenuStrip _installedMenu;
+        private ContextMenuStrip _onlineMenu;
         private Label _lblFeedInfo;
         private Label _lblInstalledInfo;
+        private StatusStrip _statusStrip;
         private ToolStripStatusLabel _statusLabel;
+        private ToolStripProgressBar _statusProgress;
         private ToolStripStatusLabel _pathLabel;
         private Button _btnRefreshOnline;
         private Button _btnOneClickImport;
@@ -31,6 +32,7 @@ namespace LxMusicSourceManager
         private Button _btnLaunch;
         private CheckBox _chkMirror;
         private CheckBox _chkSelectAllRows;
+        private TableLayoutPanel _root;
         private List<OnlineSource> _onlineSources = new List<OnlineSource>();
         private bool _busy;
         private bool _syncingOnlineSelection;
@@ -44,12 +46,15 @@ namespace LxMusicSourceManager
             ClientSize = new Size(1000, 690);
             MinimumSize = new Size(900, 590);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = _pageBack;
             try { Font = new Font("Microsoft YaHei UI", 9F, FontStyle.Regular, GraphicsUnit.Point); }
             catch { Font = SystemFonts.MessageBoxFont; }
             LoadApplicationIcon();
 
             BuildUi();
+            ApplyTheme();
+            AppTheme.Changed += OnThemeChanged;
+            HandleCreated += delegate { NativeTheme.ApplyWindow(this, AppTheme.Current.IsDark); };
+            FormClosed += delegate { AppTheme.Changed -= OnThemeChanged; };
             if (Environment.GetEnvironmentVariable("LX_GUI_TEST_NO_AUTOLOAD") != "1")
                 Shown += OnFormShown;
         }
@@ -71,14 +76,14 @@ namespace LxMusicSourceManager
             try { Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
         }
 
-        private Button MakeButton(string text, int width)
+        private Button MakeButton(string text, int width, bool primary)
         {
-            Button button = new Button();
+            ThemedButton button = new ThemedButton();
             button.Text = text;
             button.Width = width;
             button.Height = 32;
             button.Margin = new Padding(0, 5, 8, 0);
-            button.UseVisualStyleBackColor = true;
+            button.Primary = primary;
             return button;
         }
 
@@ -88,7 +93,7 @@ namespace LxMusicSourceManager
             bar.Dock = DockStyle.Fill;
             bar.FlowDirection = FlowDirection.LeftToRight;
             bar.WrapContents = false;
-            bar.BackColor = _pageBack;
+            bar.BackColor = AppTheme.Current.Page;
             bar.Padding = new Padding(0, 4, 0, 0);
             return bar;
         }
@@ -97,7 +102,7 @@ namespace LxMusicSourceManager
         {
             TableLayoutPanel layout = new TableLayoutPanel();
             layout.Dock = DockStyle.Fill;
-            layout.BackColor = _pageBack;
+            layout.BackColor = AppTheme.Current.Page;
             layout.ColumnCount = 1;
             layout.RowCount = hasBottom ? 3 : 2;
             layout.Padding = new Padding(10, 8, 10, 6);
@@ -110,40 +115,117 @@ namespace LxMusicSourceManager
 
         private void BuildUi()
         {
-            _tabs = new TabControl();
+            _tabs = new ThemedTabControl();
             _tabs.Dock = DockStyle.Fill;
-            _tabs.Padding = new Point(16, 7);
             _tabs.TabPages.Add(BuildOnlineTab());
             _tabs.TabPages.Add(BuildInstalledTab());
 
-            StatusStrip strip = new StatusStrip();
-            strip.Dock = DockStyle.Fill;
-            strip.SizingGrip = false;
-            strip.BackColor = Color.FromArgb(238, 240, 243);
+            _statusStrip = new StatusStrip();
+            _statusStrip.Dock = DockStyle.Fill;
+            _statusStrip.SizingGrip = false;
+            _statusStrip.Renderer = new ThemeToolStripRenderer();
             _statusLabel = new ToolStripStatusLabel("就绪");
             _statusLabel.Spring = true;
             _statusLabel.TextAlign = ContentAlignment.MiddleLeft;
+            _statusProgress = new ToolStripProgressBar();
+            _statusProgress.AutoSize = false;
+            _statusProgress.Width = 140;
+            _statusProgress.Visible = false;
             _pathLabel = new ToolStripStatusLabel(_dataDir);
-            _pathLabel.ForeColor = _mutedText;
-            strip.Items.Add(_statusLabel);
-            strip.Items.Add(_pathLabel);
+            _statusStrip.Items.Add(_statusLabel);
+            _statusStrip.Items.Add(_statusProgress);
+            _statusStrip.Items.Add(_pathLabel);
 
-            TableLayoutPanel root = new TableLayoutPanel();
-            root.Dock = DockStyle.Fill;
-            root.ColumnCount = 1;
-            root.RowCount = 2;
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 25F));
-            root.Controls.Add(_tabs, 0, 0);
-            root.Controls.Add(strip, 0, 1);
-            Controls.Add(root);
+            _root = new TableLayoutPanel();
+            _root.Dock = DockStyle.Fill;
+            _root.ColumnCount = 1;
+            _root.RowCount = 2;
+            _root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            _root.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            _root.RowStyles.Add(new RowStyle(SizeType.Absolute, 25F));
+            _root.Controls.Add(_tabs, 0, 0);
+            _root.Controls.Add(_statusStrip, 0, 1);
+            Controls.Add(_root);
+        }
+
+        private void OnThemeChanged(object sender, EventArgs e)
+        {
+            if (IsDisposed) return;
+            if (InvokeRequired)
+            {
+                BeginInvoke(new EventHandler(OnThemeChanged), sender, e);
+                return;
+            }
+            ApplyTheme();
+        }
+
+        private void ApplyTheme()
+        {
+            ThemeColors theme = AppTheme.Current;
+            BackColor = theme.Page;
+            ForeColor = theme.Ink;
+            if (_root != null) _root.BackColor = theme.Page;
+            if (_tabs != null)
+            {
+                _tabs.BackColor = theme.Page;
+                foreach (TabPage page in _tabs.TabPages)
+                {
+                    page.BackColor = theme.Page;
+                    page.ForeColor = theme.Ink;
+                    ApplyThemeTree(page, theme);
+                }
+                _tabs.Invalidate();
+            }
+            if (_lblFeedInfo != null) _lblFeedInfo.ForeColor = theme.Ink2;
+            if (_lblInstalledInfo != null) _lblInstalledInfo.ForeColor = theme.Ink2;
+            if (_statusStrip != null)
+            {
+                _statusStrip.BackColor = theme.PageAlt;
+                _statusStrip.ForeColor = theme.Ink;
+                _statusStrip.Renderer = new ThemeToolStripRenderer();
+            }
+            if (_statusLabel != null) _statusLabel.ForeColor = theme.Ink;
+            if (_pathLabel != null) _pathLabel.ForeColor = theme.Ink3;
+            ApplyMenuTheme(_installedMenu, theme);
+            ApplyMenuTheme(_onlineMenu, theme);
+            ThemedListView online = _onlineList as ThemedListView;
+            if (online != null) online.ApplyTheme();
+            ThemedListView installed = _installedList as ThemedListView;
+            if (installed != null) installed.ApplyTheme();
+            NativeTheme.ApplyWindow(this, theme.IsDark);
+            Invalidate(true);
+        }
+
+        private static void ApplyMenuTheme(ContextMenuStrip menu, ThemeColors theme)
+        {
+            if (menu == null) return;
+            menu.Renderer = new ThemeToolStripRenderer();
+            menu.BackColor = theme.Surface;
+            menu.ForeColor = theme.Ink;
+            foreach (ToolStripItem item in menu.Items) item.ForeColor = theme.Ink;
+        }
+
+        private static void ApplyThemeTree(Control parent, ThemeColors theme)
+        {
+            foreach (Control child in parent.Controls)
+            {
+                if (child is ThemedListView || child is ThemedButton || child is ThemedCheckBox) { }
+                else if (child is FlowLayoutPanel || child is TableLayoutPanel || child is Panel)
+                    child.BackColor = theme.Page;
+                ThemedButton button = child as ThemedButton;
+                if (button != null) button.ApplyTheme();
+                ThemedCheckBox check = child as ThemedCheckBox;
+                if (check != null) check.ApplyTheme();
+                Label label = child as Label;
+                if (label != null && label.ForeColor != theme.Ink2) label.ForeColor = theme.Ink;
+                if (child.HasChildren) ApplyThemeTree(child, theme);
+            }
         }
 
         private TabPage BuildOnlineTab()
         {
             TabPage page = new TabPage("在线音源");
-            page.BackColor = _pageBack;
+            page.BackColor = AppTheme.Current.Page;
             page.Padding = new Padding(4);
             TableLayoutPanel layout = MakeTabLayout(true);
 
@@ -151,49 +233,54 @@ namespace LxMusicSourceManager
             _lblFeedInfo = new Label();
             _lblFeedInfo.AutoSize = true;
             _lblFeedInfo.Text = "正在读取在线音源列表…";
-            _lblFeedInfo.ForeColor = _mutedText;
+            _lblFeedInfo.ForeColor = AppTheme.Current.Ink2;
             _lblFeedInfo.Margin = new Padding(2, 11, 14, 0);
             top.Controls.Add(_lblFeedInfo);
 
-            _onlineList = new ListView();
+            _onlineList = new ThemedListView();
             _onlineList.Dock = DockStyle.Fill;
             _onlineList.View = View.Details;
             _onlineList.CheckBoxes = true;
             _onlineList.FullRowSelect = true;
             _onlineList.HideSelection = false;
-            _onlineList.GridLines = true;
             _onlineList.MultiSelect = false;
-            _onlineList.BorderStyle = BorderStyle.FixedSingle;
-            _onlineList.BackColor = Color.White;
             _onlineList.Columns.Add("编号", 58);
             _onlineList.Columns.Add("在线音源", 360);
             _onlineList.Columns.Add("版本", 180);
             _onlineList.Columns.Add("处理状态", 290);
             _onlineList.Resize += OnOnlineListResize;
             _onlineList.ItemChecked += OnOnlineItemChecked;
+            _onlineMenu = new ContextMenuStrip();
+            _onlineMenu.Renderer = new ThemeToolStripRenderer();
+            ToolStripMenuItem onlineQrItem = new ToolStripMenuItem("二维码安装");
+            onlineQrItem.Click += OnOnlineMenuQrCodeClick;
+            _onlineMenu.Items.Add(onlineQrItem);
+            _onlineMenu.Opening += OnOnlineMenuOpening;
+            _onlineList.ContextMenuStrip = _onlineMenu;
+            _onlineList.MouseDown += OnOnlineListMouseDown;
 
             FlowLayoutPanel bottom = MakeTopBar();
             bottom.Padding = new Padding(0, 5, 0, 0);
-            _chkSelectAllRows = new CheckBox();
+            _chkSelectAllRows = new ThemedCheckBox();
             _chkSelectAllRows.AutoSize = true;
             _chkSelectAllRows.Text = "全选";
             _chkSelectAllRows.Margin = new Padding(2, 8, 16, 0);
             _chkSelectAllRows.CheckedChanged += OnSelectAllRowsChanged;
-            _chkMirror = new CheckBox();
+            _chkMirror = new ThemedCheckBox();
             _chkMirror.AutoSize = true;
             _chkMirror.Text = "优先用加速链接";
             _chkMirror.Checked = true;
             _chkMirror.Margin = new Padding(2, 9, 18, 0);
-            _btnOneClickImport = MakeButton("一键导入", 125);
+            _btnOneClickImport = MakeButton("一键导入", 125, true);
             _btnOneClickImport.Height = 34;
             _btnOneClickImport.Click += OnOneClickImportClick;
-            _btnOneClickUpdate = MakeButton("一键更新", 110);
+            _btnOneClickUpdate = MakeButton("一键更新", 110, false);
             _btnOneClickUpdate.Height = 34;
             _btnOneClickUpdate.Click += OnOneClickUpdateClick;
-            _btnLaunch = MakeButton("播放音乐", 115);
+            _btnLaunch = MakeButton("播放音乐", 115, true);
             _btnLaunch.Height = 34;
             _btnLaunch.Click += OnLaunchClick;
-            _btnRefreshOnline = MakeButton("刷新列表", 96);
+            _btnRefreshOnline = MakeButton("刷新列表", 96, false);
             _btnRefreshOnline.Height = 34;
             _btnRefreshOnline.Click += OnRefreshOnlineClick;
             bottom.Controls.Add(_chkSelectAllRows);
@@ -213,7 +300,7 @@ namespace LxMusicSourceManager
         private TabPage BuildInstalledTab()
         {
             TabPage page = new TabPage("已安装音源");
-            page.BackColor = _pageBack;
+            page.BackColor = AppTheme.Current.Page;
             page.Padding = new Padding(4);
             TableLayoutPanel layout = MakeTabLayout(false);
 
@@ -221,19 +308,16 @@ namespace LxMusicSourceManager
             _lblInstalledInfo = new Label();
             _lblInstalledInfo.AutoSize = true;
             _lblInstalledInfo.Text = "正在读取已安装音源…";
-            _lblInstalledInfo.ForeColor = _mutedText;
+            _lblInstalledInfo.ForeColor = AppTheme.Current.Ink2;
             _lblInstalledInfo.Margin = new Padding(2, 11, 14, 0);
             top.Controls.Add(_lblInstalledInfo);
 
-            _installedList = new ListView();
+            _installedList = new ThemedListView();
             _installedList.Dock = DockStyle.Fill;
             _installedList.View = View.Details;
             _installedList.FullRowSelect = true;
             _installedList.HideSelection = false;
-            _installedList.GridLines = true;
             _installedList.MultiSelect = false;
-            _installedList.BorderStyle = BorderStyle.FixedSingle;
-            _installedList.BackColor = Color.White;
             _installedList.Columns.Add("序号", 55);
             _installedList.Columns.Add("已安装音源（脚本内名称）", 340);
             _installedList.Columns.Add("版本", 180);
@@ -243,12 +327,13 @@ namespace LxMusicSourceManager
             _installedList.ItemActivate += OnInstalledItemActivate;
             _installedList.Resize += OnInstalledListResize;
             _installedMenu = new ContextMenuStrip();
+            _installedMenu.Renderer = new ThemeToolStripRenderer();
             ToolStripMenuItem setActiveItem = new ToolStripMenuItem("设为当前音源");
             setActiveItem.Click += OnInstalledMenuSetActiveClick;
-            ToolStripMenuItem qrCodeItem = new ToolStripMenuItem("二维码安装");
-            qrCodeItem.Click += OnInstalledMenuQrCodeClick;
+            ToolStripMenuItem deleteItem = new ToolStripMenuItem("删除音源");
+            deleteItem.Click += OnInstalledMenuDeleteClick;
             _installedMenu.Items.Add(setActiveItem);
-            _installedMenu.Items.Add(qrCodeItem);
+            _installedMenu.Items.Add(deleteItem);
             _installedMenu.Opening += OnInstalledMenuOpening;
             _installedList.ContextMenuStrip = _installedMenu;
             _installedList.MouseDown += OnInstalledListMouseDown;
@@ -277,7 +362,56 @@ namespace LxMusicSourceManager
 
         private void SetStatus(string text)
         {
-            _statusLabel.Text = text;
+            if (IsDisposed) return;
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action<string>(SetStatus), text);
+                return;
+            }
+            _statusLabel.Text = text ?? "";
+            _statusStrip.Refresh();
+        }
+
+        private void SetDownloadProgress(int completed, int total)
+        {
+            if (IsDisposed) return;
+            if (InvokeRequired)
+            {
+                BeginInvoke(new Action<int, int>(SetDownloadProgress), completed, total);
+                return;
+            }
+            if (_statusProgress == null) return;
+            _statusProgress.Style = ProgressBarStyle.Continuous;
+            _statusProgress.Visible = true;
+            _statusProgress.Minimum = 0;
+            _statusProgress.Maximum = Math.Max(1, total);
+            int value = completed;
+            if (value < 0) value = 0;
+            if (value > _statusProgress.Maximum) value = _statusProgress.Maximum;
+            _statusProgress.Value = value;
+            _statusStrip.Refresh();
+        }
+
+        private void SetOnlineRowState(OnlineSource source, string state)
+        {
+            if (source == null || _onlineList == null) return;
+            source.State = state ?? "";
+            foreach (ListViewItem item in _onlineList.Items)
+            {
+                if (!object.ReferenceEquals(item.Tag, source) || item.SubItems.Count < 4) continue;
+                item.SubItems[3].Text = source.State;
+                _onlineList.RedrawItems(item.Index, item.Index, false);
+                break;
+            }
+        }
+
+        private void ApplyDownloadNotice(SourceDownloadNotice notice, string verb)
+        {
+            if (notice == null) return;
+            SetOnlineRowState(notice.Source, notice.State);
+            SetDownloadProgress(notice.Completed, notice.Total);
+            string name = notice.Source != null ? notice.Source.Name : "";
+            SetStatus(string.Format("{0}… {1}/{2}  {3}  {4}", verb, notice.Completed, notice.Total, name, notice.State));
         }
 
         private void ShowError(string title, Exception error)
@@ -301,9 +435,24 @@ namespace LxMusicSourceManager
         private void SetBusy(bool busy)
         {
             _busy = busy;
-            Cursor = busy ? Cursors.WaitCursor : Cursors.Default;
-            _tabs.Enabled = !busy;
+            Cursor = busy ? Cursors.AppStarting : Cursors.Default;
+            if (_statusProgress != null)
+            {
+                if (busy)
+                {
+                    _statusProgress.Style = ProgressBarStyle.Marquee;
+                    _statusProgress.MarqueeAnimationSpeed = 30;
+                    _statusProgress.Visible = true;
+                }
+                else
+                {
+                    _statusProgress.Style = ProgressBarStyle.Continuous;
+                    _statusProgress.Value = 0;
+                    _statusProgress.Visible = false;
+                }
+            }
             UpdateActions();
+            if (_statusStrip != null) _statusStrip.Refresh();
         }
 
         private void UpdateActions()
@@ -337,7 +486,7 @@ namespace LxMusicSourceManager
         private async Task LoadOnlineAsync()
         {
             _lblFeedInfo.Text = "正在读取在线音源列表…";
-            SetStatus("正在读取 " + LxCore.SourcePageUrl);
+            SetStatus("正在下载音源列表…");
             FeedResult feed = await LxCore.LoadFeedAsync();
             PopulateOnlineList(feed);
             SetStatus("在线列表已更新。");
@@ -396,7 +545,7 @@ namespace LxMusicSourceManager
 
         private void OnSelectAllRowsChanged(object sender, EventArgs e)
         {
-            if (_syncingOnlineSelection) return;
+            if (_syncingOnlineSelection || _busy) return;
             bool check = _chkSelectAllRows.Checked;
             _syncingOnlineSelection = true;
             try
@@ -407,9 +556,27 @@ namespace LxMusicSourceManager
             UpdateActions();
         }
 
+        private void CheckAllOnlineRows()
+        {
+            _syncingOnlineSelection = true;
+            try
+            {
+                foreach (ListViewItem item in _onlineList.Items) item.Checked = true;
+                if (!_chkSelectAllRows.Checked) _chkSelectAllRows.Checked = true;
+            }
+            finally { _syncingOnlineSelection = false; }
+        }
+
         private void OnOnlineItemChecked(object sender, ItemCheckedEventArgs e)
         {
             if (_syncingOnlineSelection) return;
+            if (_busy)
+            {
+                _syncingOnlineSelection = true;
+                try { e.Item.Checked = !e.Item.Checked; }
+                finally { _syncingOnlineSelection = false; }
+                return;
+            }
             SyncOnlineSelectAllCheckBox();
         }
 
@@ -464,15 +631,15 @@ namespace LxMusicSourceManager
                     item.Tag = entry.Id;
                     if (entry.IsActive)
                     {
-                        item.BackColor = Color.FromArgb(230, 244, 234);
-                        item.ForeColor = Color.FromArgb(0, 92, 54);
+                        item.BackColor = AppTheme.Current.ActiveRow;
+                        item.ForeColor = AppTheme.Current.ActiveText;
                         activeName = entry.Name;
                     }
                     _installedList.Items.Add(item);
                 }
                 _lblInstalledInfo.Text = "已安装 " + entries.Count + " 个自定义源" +
                     (string.IsNullOrEmpty(activeName) ? "" : "｜当前：" + activeName) +
-                    (entries.Count > 0 ? "｜双击可设为当前音源" : "");
+                    (entries.Count > 0 ? "｜双击可设为当前音源，右键可删除" : "");
             }
             finally { _installedList.EndUpdate(); }
             UpdateActions();
@@ -576,6 +743,7 @@ namespace LxMusicSourceManager
                 DialogResult answer = MessageBox.Show(this, question, "导入全部音源",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1);
                 if (answer != DialogResult.Yes) return;
+                CheckAllOnlineRows();
                 picked = new List<OnlineSource>(_onlineSources);
             }
 
@@ -585,16 +753,16 @@ namespace LxMusicSourceManager
             {
                 Progress<string> setupProgress = new Progress<string>(delegate(string text) { SetStatus(text); });
                 await PrepareAutomaticWriteAsync(setupProgress);
-                foreach (OnlineSource source in picked) source.State = "等待下载";
-                UpdateOnlineStates();
+                foreach (OnlineSource source in picked) SetOnlineRowState(source, "等待下载");
                 _downloadDone = 0;
-                Progress<int> progress = new Progress<int>(delegate(int count)
+                SetDownloadProgress(0, picked.Count);
+                Progress<int> progress = new Progress<int>(delegate(int count) { _downloadDone += count; });
+                Progress<SourceDownloadNotice> notices = new Progress<SourceDownloadNotice>(delegate(SourceDownloadNotice notice)
                 {
-                    _downloadDone += count;
-                    SetStatus(string.Format("正在下载并校验所选在线音源… {0}/{1}", _downloadDone, picked.Count));
+                    ApplyDownloadNotice(notice, "正在下载并校验所选在线音源");
                 });
-                SetStatus(string.Format("正在下载并校验 {0} 个在线音源（不会执行其中的脚本）…", picked.Count));
-                List<DownloadResult> results = await LxCore.DownloadManyAsync(picked, progress, _chkMirror.Checked);
+                SetStatus(string.Format("正在下载并校验所选在线音源… 0/{0}", picked.Count));
+                List<DownloadResult> results = await LxCore.DownloadManyAsync(picked, progress, _chkMirror.Checked, notices);
                 int successCount = 0;
                 foreach (DownloadResult result in results)
                 {
@@ -659,7 +827,7 @@ namespace LxMusicSourceManager
                     return;
                 }
 
-                SetStatus("正在读取在线音源列表…");
+                SetStatus("正在下载音源列表…");
                 FeedResult feed = await LxCore.LoadFeedAsync();
                 PopulateOnlineList(feed);
                 if (_onlineSources.Count == 0)
@@ -668,14 +836,16 @@ namespace LxMusicSourceManager
                     MessageBox.Show(this, "在线列表中没有可用于检查更新的音源。", "一键更新", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
+                foreach (OnlineSource source in _onlineSources) SetOnlineRowState(source, "等待下载");
                 _downloadDone = 0;
-                Progress<int> progress = new Progress<int>(delegate(int count)
+                SetDownloadProgress(0, _onlineSources.Count);
+                Progress<int> progress = new Progress<int>(delegate(int count) { _downloadDone += count; });
+                Progress<SourceDownloadNotice> notices = new Progress<SourceDownloadNotice>(delegate(SourceDownloadNotice notice)
                 {
-                    _downloadDone += count;
-                    SetStatus(string.Format("正在检查已安装音源的更新… {0}/{1}", _downloadDone, _onlineSources.Count));
+                    ApplyDownloadNotice(notice, "正在下载并检查更新");
                 });
-                SetStatus("正在检查已安装音源的更新…");
-                List<DownloadResult> results = await LxCore.DownloadManyAsync(_onlineSources, progress, _chkMirror.Checked);
+                SetStatus(string.Format("正在下载并检查已安装音源的更新… 0/{0}", _onlineSources.Count));
+                List<DownloadResult> results = await LxCore.DownloadManyAsync(_onlineSources, progress, _chkMirror.Checked, notices);
                 int failedCount = 0;
                 foreach (DownloadResult result in results)
                 {
@@ -836,7 +1006,7 @@ namespace LxMusicSourceManager
 
         private void OnInstalledMenuOpening(object sender, CancelEventArgs e)
         {
-            if (_busy || _installedList.SelectedItems.Count == 0) e.Cancel = true;
+            if (_busy || !SelectItemUnderCursor(_installedList)) e.Cancel = true;
         }
 
         private void OnInstalledMenuSetActiveClick(object sender, EventArgs e)
@@ -845,26 +1015,91 @@ namespace LxMusicSourceManager
             ActivateSelectedInstalledSource();
         }
 
-        private void OnInstalledMenuQrCodeClick(object sender, EventArgs e)
+        private void OnInstalledMenuDeleteClick(object sender, EventArgs e)
         {
-            if (_busy || _installedList.SelectedItems.Count == 0) return;
-            ListViewItem row = _installedList.SelectedItems[0];
-            string id = row.Tag as string;
-            string name = row.SubItems.Count > 1 ? row.SubItems[1].Text : "";
-            string url = LxCore.GetOriginalUrlForInstalledSource(_dataDir, id);
-            if (string.IsNullOrEmpty(url) && _onlineSources != null)
+            if (_busy) return;
+            DeleteSelectedInstalledSource();
+        }
+
+        private void DeleteSelectedInstalledSource()
+        {
+            if (_installedList.SelectedItems.Count == 0)
             {
-                foreach (OnlineSource source in _onlineSources)
-                {
-                    if (source == null || !string.Equals(source.Name, name, StringComparison.OrdinalIgnoreCase)) continue;
-                    url = source.OriginalUrl;
-                    if (!string.IsNullOrEmpty(url)) break;
-                }
+                MessageBox.Show(this, "请先在列表中选中一个已安装音源。", "没有选择", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
             }
+            if (LxCore.IsLxMusicRunning()) { ShowRunningWarning(); return; }
+            ListViewItem selected = _installedList.SelectedItems[0];
+            string id = selected.Tag as string;
+            string name = selected.SubItems.Count > 1 ? selected.SubItems[1].Text : "";
+            bool isActive = selected.SubItems.Count > 3 && selected.SubItems[3].Text == "★ 当前使用";
+            if (string.IsNullOrEmpty(id)) return;
+            string question = "确定删除已安装音源「" + name + "」？\r\n\r\n" +
+                "删除后，这个音源会从 LX Music 的自定义源列表中移除。写入前会自动备份。";
+            if (isActive) question += "\r\n它目前是当前音源，删除后会同时清除当前音源设置。";
+            if (MessageBox.Show(this, question, "删除音源", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                return;
+            try
+            {
+                ChangeSummary summary = LxCore.RemoveInstalled(_dataDir, id);
+                RefreshInstalledView();
+                string message = "已删除「" + name + "」。";
+                if (summary.ActiveChanged) message += "\r\n当前音源设置已清除，重新启动 LX Music 后生效。";
+                if (summary.Warnings.Count > 0) message += "\r\n\r\n" + string.Join("\r\n", summary.Warnings.ToArray());
+                MessageBox.Show(this, message, "删除完成", MessageBoxButtons.OK,
+                    summary.Warnings.Count > 0 ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+                SetStatus("已删除音源「" + name + "」。");
+            }
+            catch (Exception error) { ShowError("删除音源失败", error); }
+        }
+
+        private void OnOnlineListMouseDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Right) return;
+            ListViewHitTestInfo hit = _onlineList.HitTest(e.Location);
+            if (hit.Item == null)
+            {
+                _onlineList.SelectedItems.Clear();
+                return;
+            }
+            if (!hit.Item.Selected)
+            {
+                _onlineList.SelectedItems.Clear();
+                hit.Item.Selected = true;
+            }
+            hit.Item.Focused = true;
+        }
+
+        private void OnOnlineMenuOpening(object sender, CancelEventArgs e)
+        {
+            if (_busy || !SelectItemUnderCursor(_onlineList)) e.Cancel = true;
+        }
+
+        private static bool SelectItemUnderCursor(ListView list)
+        {
+            Point point = list.PointToClient(Control.MousePosition);
+            ListViewHitTestInfo hit = list.HitTest(point);
+            if (hit.Item == null) return list.SelectedItems.Count > 0;
+            if (!hit.Item.Selected)
+            {
+                list.SelectedItems.Clear();
+                hit.Item.Selected = true;
+            }
+            hit.Item.Focused = true;
+            return true;
+        }
+
+        private void OnOnlineMenuQrCodeClick(object sender, EventArgs e)
+        {
+            if (_busy || _onlineList.SelectedItems.Count == 0) return;
+            ListViewItem row = _onlineList.SelectedItems[0];
+            OnlineSource source = row.Tag as OnlineSource;
+            string name = source != null ? source.Name : (row.SubItems.Count > 1 ? row.SubItems[1].Text : "");
+            string url = source != null ? source.OriginalUrl : "";
             if (string.IsNullOrEmpty(url))
             {
                 MessageBox.Show(this,
-                    "没有找到这个已安装音源的原始在线链接。\r\n\r\n只有通过本工具导入并保存了追踪信息的音源才能生成原始链接二维码。",
+                    "这个在线音源没有可用的原始链接，无法生成二维码。",
                     "无法生成二维码", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }

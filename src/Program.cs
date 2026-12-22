@@ -12,6 +12,7 @@ namespace LxMusicSourceManager
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            AppTheme.Start();
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += delegate(object sender, ThreadExceptionEventArgs e)
             {
@@ -41,7 +42,8 @@ namespace LxMusicSourceManager
                     "LX Music 音源管理器", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            Application.Run(new MainForm(dataDir));
+            try { Application.Run(new MainForm(dataDir)); }
+            finally { AppTheme.Stop(); }
         }
     }
 }

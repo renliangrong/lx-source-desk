@@ -26,6 +26,14 @@ namespace LxMusicSourceManager
         public string State { get; set; }
     }
 
+    public sealed class SourceDownloadNotice
+    {
+        public OnlineSource Source { get; set; }
+        public string State { get; set; }
+        public int Completed { get; set; }
+        public int Total { get; set; }
+    }
+
     public sealed class FeedResult
     {
         public List<OnlineSource> Sources { get; set; }
@@ -135,7 +143,7 @@ namespace LxMusicSourceManager
             handler.MaxAutomaticRedirections = 10;
             HttpClient client = new HttpClient(handler);
             client.Timeout = TimeSpan.FromSeconds(25);
-            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.3.0");
+            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.4.0");
             client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "text/html,application/javascript,text/plain,*/*");
             client.DefaultRequestHeaders.TryAddWithoutValidation("Cache-Control", "no-cache");
             return client;
@@ -339,8 +347,15 @@ namespace LxMusicSourceManager
 
         public static async Task<List<DownloadResult>> DownloadManyAsync(IList<OnlineSource> sources, IProgress<int> progress, bool preferMirror)
         {
+            return await DownloadManyAsync(sources, progress, preferMirror, null).ConfigureAwait(false);
+        }
+
+        public static async Task<List<DownloadResult>> DownloadManyAsync(IList<OnlineSource> sources, IProgress<int> progress, bool preferMirror, IProgress<SourceDownloadNotice> notices)
+        {
             SemaphoreSlim gate = new SemaphoreSlim(6);
             List<Task<DownloadResult>> tasks = new List<Task<DownloadResult>>();
+            int completed = 0;
+            int total = sources == null ? 0 : sources.Count;
             foreach (OnlineSource item in sources)
             {
                 OnlineSource source = item;
@@ -349,8 +364,29 @@ namespace LxMusicSourceManager
                     await gate.WaitAsync().ConfigureAwait(false);
                     try
                     {
+                        if (notices != null)
+                        {
+                            notices.Report(new SourceDownloadNotice
+                            {
+                                Source = source,
+                                State = "正在下载",
+                                Completed = Thread.VolatileRead(ref completed),
+                                Total = total
+                            });
+                        }
                         DownloadResult result = await DownloadOneAsync(source, preferMirror).ConfigureAwait(false);
+                        int done = Interlocked.Increment(ref completed);
                         if (progress != null) progress.Report(1);
+                        if (notices != null)
+                        {
+                            notices.Report(new SourceDownloadNotice
+                            {
+                                Source = source,
+                                State = result != null && result.Ok ? "下载完成" : "下载失败",
+                                Completed = done,
+                                Total = total
+                            });
+                        }
                         return result;
                     }
                     finally
@@ -957,6 +993,97 @@ namespace LxMusicSourceManager
             return summary;
         }
 
+        public static ChangeSummary RemoveInstalled(string dataDir, string id)
+        {
+            if (string.IsNullOrEmpty(id)) throw new Exception("音源 ID 为空，未删除任何文件");
+            string apiPath = UserApiPath(dataDir);
+            if (!File.Exists(apiPath)) throw new Exception("找不到 user_api.json，尚没有已安装音源");
+
+            Dictionary<string, object> root = ReadJsonDictionary(apiPath);
+            object arrObj;
+            if (!root.TryGetValue("userApis", out arrObj) || arrObj == null)
+                throw new Exception("user_api.json 缺少 userApis，未修改文件");
+            IList apis = arrObj as IList;
+            if (apis == null) throw new Exception("user_api.json 的 userApis 不是数组，未修改文件");
+
+            int index = -1;
+            string name = "";
+            for (int i = 0; i < apis.Count; i++)
+            {
+                Dictionary<string, object> api = apis[i] as Dictionary<string, object>;
+                if (api == null || Str(api, "id") != id) continue;
+                index = i;
+                name = Str(api, "name");
+                break;
+            }
+            if (index < 0) throw new Exception("没有找到这个已安装音源，未修改文件");
+
+            ChangeSummary summary = new ChangeSummary();
+            string stamp = Timestamp();
+            summary.Backups.Add(BackupFile(apiPath, stamp));
+            apis.RemoveAt(index);
+            WriteJsonAtomic(apiPath, root);
+
+            try
+            {
+                string manifestPath = ManifestPath(dataDir);
+                Manifest manifest = LoadManifest(manifestPath);
+                bool manifestChanged = false;
+                foreach (string key in manifest.urls.Keys.ToList())
+                {
+                    ManifestEntry entry = manifest.urls[key];
+                    if (entry == null || entry.id == id)
+                    {
+                        manifest.urls.Remove(key);
+                        manifestChanged = true;
+                    }
+                }
+                if (manifestChanged) SaveManifest(manifestPath, manifest);
+            }
+            catch (Exception error)
+            {
+                summary.Warnings.Add("音源已删除，但追踪清单更新失败：" + error.Message);
+            }
+
+            if (ReadActiveId(dataDir) == id)
+            {
+                try
+                {
+                    string configPath = ConfigPath(dataDir);
+                    if (!File.Exists(configPath))
+                    {
+                        summary.Warnings.Add("已删除当前音源，但找不到 config_v2.json，无法清除当前音源设置");
+                    }
+                    else
+                    {
+                        Dictionary<string, object> config = ReadJsonDictionary(configPath);
+                        object settingObj;
+                        if (!config.TryGetValue("setting", out settingObj) || !(settingObj is Dictionary<string, object>))
+                        {
+                            summary.Warnings.Add("已删除当前音源，但 config_v2.json 缺少 setting，无法清除当前音源设置");
+                        }
+                        else
+                        {
+                            Dictionary<string, object> setting = (Dictionary<string, object>)settingObj;
+                            summary.Backups.Add(BackupFile(configPath, stamp));
+                            setting["common.apiSource"] = "";
+                            WriteJsonAtomic(configPath, config);
+                            summary.ActiveChanged = true;
+                        }
+                    }
+                }
+                catch (Exception error)
+                {
+                    summary.Warnings.Add("音源已删除，但清除当前音源设置失败：" + error.Message);
+                }
+            }
+
+            summary.TargetId = id;
+            summary.TargetName = name;
+            summary.TotalInstalled = apis.Count;
+            return summary;
+        }
+
         // ---------- LX Music 安装检测、下载与静默安装 ----------
 
         private const string LxMusicLatestReleaseUrl = "https://github.com/lyswhut/lx-music-desktop/releases/latest";
@@ -1166,14 +1293,23 @@ namespace LxMusicSourceManager
                 using (HttpClient client = new HttpClient(handler))
                 {
                     client.Timeout = Timeout.InfiniteTimeSpan;
-                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.3.0");
+                    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) LxSourceDesk/1.4.0");
                     using (CancellationTokenSource cts = new CancellationTokenSource(TimeSpan.FromMinutes(20)))
+                    {
+                    if (progress != null) progress.Report("正在连接 LX Music 下载地址…");
                     using (HttpResponseMessage response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false))
                     {
                         if (!response.IsSuccessStatusCode) throw new Exception("下载 LX Music 安装包失败：HTTP " + (int)response.StatusCode);
                         long total = response.Content.Headers.ContentLength ?? -1;
                         long received = 0;
                         long lastReported = 0;
+                        if (progress != null)
+                        {
+                            if (total > 0)
+                                progress.Report(string.Format("正在下载 LX Music 安装包… 0.0 / {0:0.0} MB", total / 1048576.0));
+                            else
+                                progress.Report("正在下载 LX Music 安装包…");
+                        }
                         using (Stream input = await response.Content.ReadAsStreamAsync().ConfigureAwait(false))
                         using (FileStream output = new FileStream(partPath, FileMode.Create, FileAccess.Write, FileShare.None, 131072, true))
                         {
@@ -1194,6 +1330,7 @@ namespace LxMusicSourceManager
                                 }
                             }
                         }
+                    }
                     }
                 }
                 if (!IsValidLxMusicInstaller(partPath))

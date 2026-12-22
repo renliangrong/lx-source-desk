@@ -1,0 +1,55 @@
+# LxSourceDesk 完整说明
+
+LxSourceDesk 是 Windows 桌面程序，用来管理 LX Music 的自定义音源：导入、更新、切换当前音源、二维码分享原始链接。未安装 LX Music 时，还可以按确认后自动下载官方安装包。
+
+它不是 LX Music 官方项目，也不修改 LX Music 程序本体。本站是第三方静态宣传页，官方软件以 lxmusic.app 为准。
+
+## 下载
+
+### LxSourceDesk v1.4.0
+
+- ZIP：https://github.com/renliangrong/lx-source-desk/releases/download/v1.4.0/LxSourceDesk-v1.4.0-windows-x64.zip
+- EXE：https://github.com/renliangrong/lx-source-desk/releases/download/v1.4.0/LxSourceDesk-v1.4.0-windows-x64.exe
+- 发布页：https://github.com/renliangrong/lx-source-desk/releases
+- 系统要求：Windows 10 / 11 x64，.NET Framework 4.8
+- 当前构建尚未完成商业代码签名
+
+### LX Music 官方软件
+
+- 官方下载页：https://lxmusic.app/download
+- 桌面端 Windows / macOS / Linux：https://github.com/lyswhut/lx-music-desktop/releases
+- Android 官方版：https://github.com/lyswhut/lx-music-mobile/releases
+- iOS：没有官方版本。官方下载页提供 TF Apps 第三方入口：https://tfapps.store/?ref=DW59H7WG
+
+## 使用步骤
+
+1. 下载并解压 LxSourceDesk Windows x64 压缩包。
+2. 在文件资源管理器中双击「打开LX音源管理器.cmd」。
+3. 在在线音源页勾选音源，点「一键导入」。
+4. 如未安装 LX Music，可按确认下载官方安装包，或到官方下载页手动安装。
+
+## 常见问题
+
+### LxSourceDesk 是 LX Music 官方软件吗？
+
+不是。LxSourceDesk 是第三方开源工具，用来管理 LX Music 的自定义音源，不修改 LX Music 程序本体。
+
+### 它会提供歌曲或内置音源吗？
+
+不会。程序只读取 https://lxmusic.app/sources 的公开在线列表，并写入 LX Music 的自定义源配置。本站不复制、不分发音源脚本。
+
+### 电脑上怎么下载 LX Music？
+
+桌面端请到 https://github.com/lyswhut/lx-music-desktop/releases，或打开 https://lxmusic.app/download。
+
+### 手机上怎么下载 LX Music？
+
+Android 请到 https://github.com/lyswhut/lx-music-mobile/releases。iOS 目前没有官方版本。
+
+### 为什么推荐用 .cmd 启动？
+
+当前 EXE 尚未完成商业代码签名，直接双击可能出现 SmartScreen 提示。压缩包里的启动脚本会调用系统自带的 PowerShell 打开同一界面。
+
+## 隐私
+
+本站是纯静态页面：无后端、无数据库、无登录、无第三方统计与广告脚本，也不写入 Cookie。桌面程序的联网、关闭、安装和写入操作只在点击按钮后发生。二维码在本地生成，只包含原始链接。

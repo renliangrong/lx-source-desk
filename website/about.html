@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>关于 LxSourceDesk</title>
+  <meta name="description" content="LxSourceDesk 是什么、与 LX Music 官方软件的关系、开源许可、隐私与反馈渠道。">
+  <meta name="robots" content="index,follow">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F4F7F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D1712" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="关于 LxSourceDesk">
+  <meta property="og:description" content="第三方开源的 LX Music 音源桌面管理器，MIT 许可。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM information">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "name": "关于 LxSourceDesk",
+    "inLanguage": "zh-CN",
+    "description": "LxSourceDesk 是 Windows 桌面程序，用来管理 LX Music 的自定义音源。它不是 LX Music 官方项目。"
+  }
+  </script>
+</head>
+<body>
+  <div class="aurora-field"></div>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html"><img src="assets/icon.png" alt="">LxSourceDesk <span class="brand-sub">/ 音源管理器</span></a>
+      <input class="nav-switch" id="nav-switch" type="checkbox">
+      <label class="nav-toggle" for="nav-switch" aria-label="展开或收起导航菜单"><span></span></label>
+      <nav class="site-nav" aria-label="主导航">
+        <ul class="nav-links">
+          <li><a href="index.html">首页</a></li>
+          <li><a href="download.html">下载</a></li>
+          <li><a href="guide.html">使用指南</a></li>
+          <li><a href="sources.html">在线音源</a></li>
+          <li><a href="faq.html">常见问题</a></li>
+          <li><a href="about.html" aria-current="page">关于</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="content-page">
+    <div class="doc-head">
+      <ul class="doc-kicker"><li><a href="index.html">首页</a></li><li aria-current="page">关于</li></ul>
+      <h1 class="doc-title">关于 LxSourceDesk</h1>
+      <p class="doc-summary">项目是什么、如何开源，以及这个静态站点的隐私说明。</p>
+    </div>
+
+    <article class="paper">
+      <section class="sec">
+        <h2>LxSourceDesk 是什么</h2>
+        <div class="prose">
+          <p>LxSourceDesk 是 Windows 桌面程序，用来管理 LX Music 的自定义音源：导入、更新、切换当前音源、二维码分享原始链接。未安装 LX Music 时，还可以按确认后自动下载官方安装包。</p>
+          <p>它不是 LX Music 官方项目，也不修改 LX Music 程序本体。</p>
+          <p>LX Music（洛雪音乐）官方软件请从 <a href="https://lxmusic.app/download">官方下载页</a> 获取：桌面端 Windows / macOS / Linux，Android 官方版。iOS 目前没有官方版本。</p>
+          <p>当前公开版本为 v1.4.0，运行于 Windows 10 / 11 x64，需要 .NET Framework 4.8。许可为 MIT。</p>
+        </div>
+      </section>
+      <section class="sec">
+        <h2>开源与许可</h2>
+        <div class="prose">
+          <p>源代码公开于 <a href="https://github.com/renliangrong/lx-source-desk">GitHub</a>，以 MIT License 发布。二次分发请保留原始版权与许可声明。</p>
+        </div>
+      </section>
+      <section class="sec">
+        <h2>隐私说明</h2>
+        <div class="prose">
+          <p>本站是纯静态页面：无后端、无数据库、无登录、无第三方统计与广告脚本，也不写入 Cookie。点击外部链接后由目标站点按其自身政策处理。</p>
+          <p>桌面程序的联网、关闭、安装和写入操作只在点击按钮后发生。二维码在本地生成，只包含原始链接。</p>
+        </div>
+      </section>
+      <section class="sec">
+        <h2>反馈与纠错</h2>
+        <div class="prose">
+          <p>功能问题请到 <a href="https://github.com/renliangrong/lx-source-desk/issues">GitHub Issues</a> 提交，并附上版本号、Windows 版本和复现步骤。</p>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="footer-link" href="https://github.com/renliangrong/lx-source-desk">GitHub 开源仓库</a>
+      <a class="footer-link" href="https://lxmusic.app/download">LX Music 官方下载</a>
+      <a class="footer-link" href="https://lxmusic.app/">LX Music 官方站点</a>
+    </div>
+  </footer>
+</body>
+</html>

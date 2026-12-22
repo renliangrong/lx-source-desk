@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LxSourceDesk 常见问题</title>
+  <meta name="description" content="LxSourceDesk 安装、SmartScreen、导入更新、LX Music 官方下载和关闭相关问题。">
+  <meta name="robots" content="index,follow">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F4F7F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D1712" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="LxSourceDesk 常见问题">
+  <meta property="og:description" content="安装、官方下载、导入更新和与 LX Music 配合的高频问题。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM information">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "LxSourceDesk 是 LX Music 官方软件吗？",
+        "acceptedAnswer": { "@type": "Answer", "text": "不是。LxSourceDesk 是第三方开源工具，用来管理 LX Music 的自定义音源，不修改 LX Music 程序本体。" }
+      },
+      {
+        "@type": "Question",
+        "name": "它会提供歌曲或内置音源吗？",
+        "acceptedAnswer": { "@type": "Answer", "text": "不会。程序只读取公开在线列表并写入 LX Music 的自定义源配置。音源本身来自第三方。" }
+      },
+      {
+        "@type": "Question",
+        "name": "电脑上怎么下载 LX Music 官方软件？",
+        "acceptedAnswer": { "@type": "Answer", "text": "桌面端请到 https://github.com/lyswhut/lx-music-desktop/releases 下载 Windows / macOS / Linux 版本，或打开官方下载页 https://lxmusic.app/download。" }
+      },
+      {
+        "@type": "Question",
+        "name": "手机上怎么下载 LX Music？",
+        "acceptedAnswer": { "@type": "Answer", "text": "Android 请到 https://github.com/lyswhut/lx-music-mobile/releases 下载。iOS 目前没有官方版本，可使用 TF Apps 第三方入口。" }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="aurora-field"></div>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html"><img src="assets/icon.png" alt="">LxSourceDesk <span class="brand-sub">/ 音源管理器</span></a>
+      <input class="nav-switch" id="nav-switch" type="checkbox">
+      <label class="nav-toggle" for="nav-switch" aria-label="展开或收起导航菜单"><span></span></label>
+      <nav class="site-nav" aria-label="主导航">
+        <ul class="nav-links">
+          <li><a href="index.html">首页</a></li>
+          <li><a href="download.html">下载</a></li>
+          <li><a href="guide.html">使用指南</a></li>
+          <li><a href="sources.html">在线音源</a></li>
+          <li><a href="faq.html" aria-current="page">常见问题</a></li>
+          <li><a href="about.html">关于</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="content-page">
+    <div class="doc-head">
+      <ul class="doc-kicker"><li><a href="index.html">首页</a></li><li aria-current="page">常见问题</li></ul>
+      <h1 class="doc-title">常见问题</h1>
+      <p class="doc-summary">围绕安装启动、导入更新和与 LX Music 的配合整理的高频疑问。</p>
+    </div>
+
+    <article class="paper">
+      <section class="qa-group">
+        <h2 class="qa-group-title">软件关系</h2>
+        <div class="faq-item">
+          <h3>LxSourceDesk 是 LX Music 官方软件吗？</h3>
+          <p>不是。LxSourceDesk 是第三方开源工具，用来管理 LX Music 的自定义音源，不修改 LX Music 程序本体。</p>
+        </div>
+        <div class="faq-item">
+          <h3>它会提供歌曲或内置音源吗？</h3>
+          <p>不会。程序只读取公开在线列表并写入 LX Music 的自定义源配置。音源本身来自第三方，请自行判断是否可用。</p>
+        </div>
+      </section>
+
+      <section class="qa-group">
+        <h2 class="qa-group-title">安装与启动</h2>
+        <div class="faq-item">
+          <h3>为什么推荐用 .cmd 启动？</h3>
+          <p>当前 EXE 尚未完成商业代码签名，直接双击可能出现 SmartScreen 提示。压缩包里的启动脚本会调用系统自带的 PowerShell 打开同一界面。</p>
+        </div>
+        <div class="faq-item">
+          <h3>需要另外安装运行库吗？</h3>
+          <p>需要 Windows 10 / 11 x64，以及系统自带的 .NET Framework 4.8。Windows 10 1903 之后和 Windows 11 默认已包含。</p>
+        </div>
+        <div class="faq-item">
+          <h3>电脑上怎么下载 LX Music 官方软件？</h3>
+          <p>桌面端支持 Windows / macOS / Linux，请到 <a href="https://github.com/lyswhut/lx-music-desktop/releases">官方 GitHub Releases</a> 下载，或打开 <a href="https://lxmusic.app/download">LX Music 官方下载页</a>。本站下载页也提供同样入口。</p>
+        </div>
+        <div class="faq-item">
+          <h3>手机上怎么下载 LX Music？</h3>
+          <p>Android 请到 <a href="https://github.com/lyswhut/lx-music-mobile/releases">官方 GitHub Releases</a> 下载。iOS 目前没有官方版本，可使用下载页中的 TF Apps 第三方入口。详见 <a href="download.html#official">下载页</a>。</p>
+        </div>
+      </section>
+
+      <section class="qa-group">
+        <h2 class="qa-group-title">导入与更新</h2>
+        <div class="faq-item">
+          <h3>一键导入和一键更新有什么区别？</h3>
+          <p>一键导入会新增或更新勾选的在线音源；一键更新只处理已经安装且能匹配到的音源，不新增，也不改当前音源。</p>
+        </div>
+        <div class="faq-item">
+          <h3>为什么操作时会关闭 LX Music？</h3>
+          <p>写入 <code>user_api.json</code> 前需要 LX Music 退出。一键导入和一键更新会自动关闭，并在操作前它正在运行时重新打开。</p>
+        </div>
+        <div class="faq-item">
+          <h3>切换当前音源后为什么没变化？</h3>
+          <p>当前音源改动需要重新打开 LX Music 后才会生效。切换时也请先退出 LX Music。</p>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="footer-link" href="https://github.com/renliangrong/lx-source-desk">GitHub 开源仓库</a>
+      <a class="footer-link" href="https://lxmusic.app/download">LX Music 官方下载</a>
+      <a class="footer-link" href="https://lxmusic.app/">LX Music 官方站点</a>
+    </div>
+  </footer>
+</body>
+</html>

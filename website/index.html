@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LxSourceDesk - LX Music 音源桌面管理器</title>
+  <meta name="description" content="LxSourceDesk 是面向 Windows 的 LX Music 音源桌面管理器。一键导入、更新、切换自定义音源，并提供 LX Music 官方软件下载入口。">
+  <meta name="robots" content="index,follow">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F4F7F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D1712" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="LxSourceDesk - LX Music 音源桌面管理器">
+  <meta property="og:description" content="Windows 桌面音源管理器，支持一键导入、更新、切换 LX Music 自定义音源。">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/icon.png">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM information">
+  <link rel="stylesheet" href="assets/style.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "LxSourceDesk",
+        "inLanguage": "zh-CN",
+        "description": "LxSourceDesk 是面向 Windows 的 LX Music 自定义音源桌面管理器。"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "LxSourceDesk",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows 10, Windows 11",
+        "softwareVersion": "1.4.0",
+        "description": "第三方开源工具，用于导入、更新、切换 LX Music 自定义音源，并支持二维码分享原始链接。",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" },
+        "downloadUrl": "https://github.com/renliangrong/lx-source-desk/releases",
+        "license": "https://opensource.org/licenses/MIT",
+        "author": { "@type": "Person", "name": "renliangrong" }
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="home-page">
+  <div class="aurora-field"></div>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html"><img src="assets/icon.png" alt="">LxSourceDesk <span class="brand-sub">/ 音源管理器</span></a>
+      <input class="nav-switch" id="nav-switch" type="checkbox">
+      <label class="nav-toggle" for="nav-switch" aria-label="展开或收起导航菜单"><span></span></label>
+      <nav class="site-nav" aria-label="主导航">
+        <ul class="nav-links">
+          <li><a href="index.html" aria-current="page">首页</a></li>
+          <li><a href="download.html">下载</a></li>
+          <li><a href="guide.html">使用指南</a></li>
+          <li><a href="sources.html">在线音源</a></li>
+          <li><a href="faq.html">常见问题</a></li>
+          <li><a href="about.html">关于</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="home-container hero-grid">
+        <div>
+          <p class="kicker">开源 · 免费 · Windows</p>
+          <h1>LxSourceDesk<br>把音源管理，做成一键操作</h1>
+          <p class="lead">面向 LX Music 的桌面音源管理器。导入在线音源、更新已安装音源、切换当前音源、二维码分享链接，都可以在一个窗口里完成。</p>
+          <div class="btn-row">
+            <a class="btn" href="download.html">下载软件</a>
+            <a class="btn secondary" href="download.html#official">LX Music 官方下载</a>
+          </div>
+        </div>
+        <div class="visual">
+          <div class="visual-top"><span>NOW MANAGING</span><span>v1.4.0</span></div>
+          <img src="assets/preview-online.png" alt="LxSourceDesk 在线音源界面">
+          <div class="visual-bottom"><span>LX SOURCE DESK / WINDOWS</span><span>22 SOURCES</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section" id="features">
+      <div class="home-container">
+        <div class="home-section-head">
+          <p class="sec-kicker">01 / FEATURES</p>
+          <h2>为什么用 LxSourceDesk</h2>
+          <p>把 LX Music 里反复粘贴链接、开关软件、核对版本的步骤，收成几次点击。</p>
+        </div>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="f-tag">01 / IMPORT</div>
+            <h3>一键导入与更新</h3>
+            <p>读取官方在线音源列表，勾选后一键导入；已安装音源可单独一键更新，失败项不影响其他成功项。</p>
+          </article>
+          <article class="feature-card">
+            <div class="f-tag">02 / SWITCH</div>
+            <h3>双击切换当前音源</h3>
+            <p>已安装列表标出当前使用项。双击或右键即可设为当前音源，写入前自动备份配置。</p>
+          </article>
+          <article class="feature-card">
+            <div class="f-tag">03 / SHARE</div>
+            <h3>二维码分享原始链接</h3>
+            <p>在在线音源列表右键即可本地生成二维码，只包含原始在线链接，不上传脚本内容，方便手机扫码后到 LX Music 在线导入。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section home-section-tint">
+      <div class="home-container">
+        <div class="home-section-head">
+          <p class="sec-kicker">02 / PREVIEW</p>
+          <h2>两个页面，覆盖日常操作</h2>
+          <p>在线音源页负责导入、更新和二维码分享，已安装音源页负责查看、切换和删除。</p>
+        </div>
+        <div class="shot-grid">
+          <article class="shot-card">
+            <img src="assets/preview-online.png" alt="在线音源页预览">
+            <h3>在线音源</h3>
+            <p>刷新列表、全选、加速链接、一键导入、一键更新、播放音乐。</p>
+          </article>
+          <article class="shot-card">
+            <img src="assets/preview-installed.png" alt="已安装音源页预览">
+            <h3>已安装音源</h3>
+            <p>当前使用行高亮显示，右键可设为当前音源或删除该音源。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section" id="official-download">
+      <div class="home-container">
+        <div class="home-section-head">
+          <p class="sec-kicker">03 / DOWNLOAD</p>
+          <h2>LX Music 官方软件下载</h2>
+          <p>LxSourceDesk 管理音源配置，播放仍由 LX Music 完成。桌面端和 Android 请下载官方版本。</p>
+        </div>
+        <div class="download-card-grid">
+          <article class="download-card">
+            <div class="f-tag">DESKTOP</div>
+            <h3>桌面端</h3>
+            <p>Windows / macOS / Linux。官方发布地址为 GitHub Releases。</p>
+            <a class="btn secondary" href="https://github.com/lyswhut/lx-music-desktop/releases" target="_blank" rel="noopener noreferrer">前往下载 ↗</a>
+          </article>
+          <article class="download-card">
+            <div class="f-tag">ANDROID</div>
+            <h3>Android</h3>
+            <p>Android 手机 / 平板。官方移动版支持 Android 5 及以上。</p>
+            <a class="btn secondary" href="https://github.com/lyswhut/lx-music-mobile/releases" target="_blank" rel="noopener noreferrer">前往下载 ↗</a>
+          </article>
+          <article class="download-card">
+            <div class="f-tag">OFFICIAL</div>
+            <h3>官方下载页</h3>
+            <p>打开 lxmusic.app/download，按设备选择官方版本或 iOS 第三方入口。</p>
+            <a class="btn secondary" href="https://lxmusic.app/download" target="_blank" rel="noopener noreferrer">打开官方下载页 ↗</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="home-section" id="tutorial">
+      <div class="home-container">
+        <div class="home-section-head">
+          <p class="sec-kicker">04 / GUIDE</p>
+          <h2>三步开始使用</h2>
+          <p>解压后即可运行。未安装 LX Music 时，导入流程也可以自动下载官方安装包。</p>
+        </div>
+        <div class="tutorial-sheet">
+          <div class="t-step">
+            <p class="t-step-no">01</p>
+            <h3>下载并解压</h3>
+            <p>从发布页获取 Windows x64 压缩包，解压到本地目录。</p>
+          </div>
+          <div class="t-step">
+            <p class="t-step-no">02</p>
+            <h3>打开音源管理器</h3>
+            <p>在文件资源管理器中双击「打开LX音源管理器.cmd」。</p>
+          </div>
+          <div class="t-step">
+            <p class="t-step-no">03</p>
+            <h3>勾选并一键导入</h3>
+            <p>在在线音源页勾选需要的音源，点「一键导入」。完成后即可打开 LX Music 播放。</p>
+          </div>
+        </div>
+        <p style="text-align:center;margin-top:28px"><a href="guide.html">查看完整使用指南 →</a></p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="footer-link" href="https://github.com/renliangrong/lx-source-desk">GitHub 开源仓库</a>
+      <a class="footer-link" href="https://lxmusic.app/download">LX Music 官方下载</a>
+      <a class="footer-link" href="https://lxmusic.app/">LX Music 官方站点</a>
+    </div>
+  </footer>
+</body>
+</html>

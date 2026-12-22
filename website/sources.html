@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>在线音源 - LxSourceDesk</title>
+  <meta name="description" content="LxSourceDesk 读取 LX Music 官方在线音源列表，用于一键导入和更新。本站不托管音源脚本。">
+  <meta name="robots" content="index,follow">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F4F7F5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0D1712" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="在线音源 - LxSourceDesk">
+  <meta property="og:description" content="读取 LX Music 官方公开在线音源列表，不复制、不分发音源脚本。">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="assets/icon.png">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="LLM information">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div class="aurora-field"></div>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="nav-inner">
+      <a class="brand" href="index.html"><img src="assets/icon.png" alt="">LxSourceDesk <span class="brand-sub">/ 音源管理器</span></a>
+      <input class="nav-switch" id="nav-switch" type="checkbox">
+      <label class="nav-toggle" for="nav-switch" aria-label="展开或收起导航菜单"><span></span></label>
+      <nav class="site-nav" aria-label="主导航">
+        <ul class="nav-links">
+          <li><a href="index.html">首页</a></li>
+          <li><a href="download.html">下载</a></li>
+          <li><a href="guide.html">使用指南</a></li>
+          <li><a href="sources.html" aria-current="page">在线音源</a></li>
+          <li><a href="faq.html">常见问题</a></li>
+          <li><a href="about.html">关于</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="content-page">
+    <div class="doc-head">
+      <ul class="doc-kicker"><li><a href="index.html">首页</a></li><li aria-current="page">在线音源</li></ul>
+      <h1 class="doc-title">在线音源</h1>
+      <p class="doc-summary">LxSourceDesk 读取 LX Music 官方公开列表，不托管、不改写第三方音源脚本。</p>
+    </div>
+
+    <article class="paper">
+      <section class="sec">
+        <h2>列表从哪里来</h2>
+        <div class="prose">
+          <p>程序启动后会读取 <a href="https://lxmusic.app/sources">https://lxmusic.app/sources</a> 上的在线音源。当前公开列表为 22 个音源，更新时间以官方页面为准。</p>
+          <p>本站不复制、不分发这些音源脚本。需要查看名称、版本和支持平台时，请打开官方在线音源页。</p>
+        </div>
+      </section>
+      <section class="sec">
+        <h2>在程序里怎么用</h2>
+        <ol class="olist">
+          <li>打开 LxSourceDesk 的「在线音源」页。</li>
+          <li>点「刷新列表」重新读取官方页面。</li>
+          <li>勾选需要的音源后点「一键导入」，或对已安装项点「一键更新」。</li>
+        </ol>
+      </section>
+      <section class="sec">
+        <h2>使用前请确认</h2>
+        <div class="prose">
+          <p>第三方自定义源不是 LX Music 官方内置服务。导入前请确认来源可信，并遵守当地法律和音乐平台条款。</p>
+          <p><a class="btn" href="https://lxmusic.app/sources">打开官方在线音源列表</a></p>
+        </div>
+      </section>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <a class="footer-link" href="https://github.com/renliangrong/lx-source-desk">GitHub 开源仓库</a>
+      <a class="footer-link" href="https://lxmusic.app/download">LX Music 官方下载</a>
+      <a class="footer-link" href="https://lxmusic.app/">LX Music 官方站点</a>
+    </div>
+  </footer>
+</body>
+</html>

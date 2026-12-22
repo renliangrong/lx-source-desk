@@ -17,7 +17,7 @@ try {
         /reference:System.Windows.Forms.dll /reference:System.Web.Extensions.dll `
         /reference:System.IO.Compression.dll /reference:System.Net.Http.dll `
         /out:LXMusicSourceManager.dll `
-        src\Program.cs src\MainForm.cs src\LxMusicCore.cs src\QrCodeForm.cs `
+        src\Program.cs src\MainForm.cs src\LxMusicCore.cs src\QrCodeForm.cs src\AppTheme.cs `
         src\QrCode\QRCodeGenerator.cs src\QrCode\QRCodeData.cs src\QrCode\DataTooLongException.cs `
         src\AssemblyInfo.cs
     if ($LASTEXITCODE -ne 0) {

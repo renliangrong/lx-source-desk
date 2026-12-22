@@ -4,11 +4,11 @@
 
 ![LxSourceDesk 图标](assets/icon.png)
 
-一个可以直接用鼠标操作的 Windows 桌面程序：一键导入在线音源、一键更新已安装音源、双击或右键设为当前音源、二维码分享原始音源链接、播放音乐。未安装 LX Music 时还能自动下载安装，并自动处理 LX Music 的关闭和重启。
+一个可以直接用鼠标操作的 Windows 桌面程序：一键导入在线音源、一键更新已安装音源、双击或右键设为当前音源、右键删除已安装音源、在线音源右键生成二维码分享原始链接、播放音乐。未安装 LX Music 时还能自动下载安装，并自动处理 LX Music 的关闭和重启。窗口配色跟随系统浅色 / 深色模式，并使用与推广站点相同的主题色。
 
 > 本项目是第三方开源工具，**不是 LX Music 官方项目**。
 
-窗口标题栏会显示当前版本号，例如 `LX Music 音源管理器 v1.2.5`。
+窗口标题栏会显示当前版本号，例如 `LX Music 音源管理器 v1.4.0`。
 
 ![在线音源界面](preview-online.png)
 
@@ -54,13 +54,18 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 
 ### 在线音源页
 
-- **刷新列表**：按钮位于列表下方、“一键导入”左侧；重新读取 `https://lxmusic.app/sources` 的 22 个音源。
+- **刷新列表**：按钮位于列表下方、“一键导入”左侧；重新读取 `https://lxmusic.app/sources` 的 22 个音源。下载期间按钮不可点击，状态栏显示进度。
+- **二维码安装**：在在线音源行上右键 → **二维码安装**。弹窗会显示该音源的原始在线脚本链接及二维码，可点“复制链接”。用手机扫码获取链接/文字后，可到 LX Music 的“自定义源管理 → 在线导入”中粘贴导入。
+  - 二维码在本地生成，只包含原始链接，不包含脚本内容，也不会上传链接到第三方服务。
+  - 在线列表里的每个音源都带有官方页面给出的原始链接，不需要先导入。
+
+![二维码安装弹窗](preview-qr.png)
 - 可以逐行勾选一个或多个音源；编号列下方有一个 **全选** 复选框，点一次选中全部，再点一次取消全部勾选。手动改动单行后，全选框也会同步状态；不再提供单独的“清空选择”按钮。
 - **优先用加速链接**：默认勾选；先走 `ghproxy.net` 加速链接，失败再试原始 GitHub 链接。
-- **一键导入**：有勾选时只导入勾选的音源，不再弹窗确认；没有勾选时会弹窗询问“是否导入全部”，点“是”后导入在线列表的全部音源，点“否”取消。导入后不会自动修改当前音源；处理状态列会显示已新增、已更新、已存在（内容相同）、已跳过（同名旧版本）、下载失败等。
+- **一键导入**：有勾选时只导入勾选的音源，不再弹窗确认；没有勾选时会弹窗询问“是否导入全部”，点“是”后会把界面上的多选框全部选中，再导入在线列表的全部音源，点“否”取消。下载期间按钮不可点击，状态栏和处理状态列会显示进度。导入后不会自动修改当前音源；处理状态列会显示已新增、已更新、已存在（内容相同）、已跳过（同名旧版本）、下载失败等。
 - 导入沿用一键自动流程：未安装会先安装，LX Music 正在运行时会自动关闭，已完成的操作按规则重新打开。同名冲突仍会弹出确认。
 - **一键更新**：自动完成“安装检查 → 关闭 LX Music（如果正在运行）→ 下载 → 写入 → 按需重新打开”。只更新已经安装且能匹配到的音源，不新增，也不改当前音源；如果还没有已安装音源，会提示先使用“一键导入”。
-- **播放音乐**：位于在线音源页底部；自动找到并启动 `lx-music-desktop.exe`。如果未检测到安装，会询问是否自动下载并安装官方最新版；确认后自动下载约 120 MB 安装包、静默安装到当前用户目录，并启动 LX Music。也支持用环境变量 `LX_MUSIC_EXE` 指向自定义位置。
+- **播放音乐**：位于在线音源页底部；自动找到并启动 `lx-music-desktop.exe`。如果未检测到安装，会询问是否自动下载并安装官方最新版；确认后自动下载约 120 MB 安装包、静默安装到当前用户目录，并启动 LX Music。下载和安装期间按钮不可点击，状态栏显示进度。也支持用环境变量 `LX_MUSIC_EXE` 指向自定义位置。
 
 遇到“同名但内容不同”的已安装音源时，会弹窗询问：
 
@@ -71,16 +76,11 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 
 ### 已安装音源页
 
-- 查看 LX Music 当前的 `user_api.json` 中所有自定义源，显示版本、当前使用（绿色行）和是否被自动更新追踪。
+- 查看 LX Music 当前的 `user_api.json` 中所有自定义源，显示版本、当前使用（主题绿色行）和是否被自动更新追踪。
 - **设为当前音源**：直接双击一行，或在行上右键 → **设为当前音源**；需要 LX Music 已退出。重新打开 LX Music 后生效。
-- **二维码安装**：在已安装音源行上右键 → **二维码安装**。弹窗会显示该音源在导入时的原始在线脚本链接及二维码，可点“复制链接”。用手机扫码获取链接/文字后，可到 LX Music 的“自定义源管理 → 在线导入”中粘贴导入。
-  - 二维码在本地生成，只包含原始链接，不包含脚本内容，也不会上传链接到第三方服务。
-  - 只有已保存原始链接追踪信息的已安装音源才能直接生成；如果追踪信息缺失，程序会尝试按音源名称匹配当前在线列表，仍找不到时会给出提示。
-  - 二维码内容来自本地历史记录；如果该原始链接以后失效或被修改，需要先通过“一键更新”或“一键导入”刷新已安装音源。
+- **删除音源**：在行上右键 → **删除音源**，确认后从 LX Music 的自定义源列表中移除。需要 LX Music 已退出。写入前会自动备份 `user_api.json`。如果删除的是当前音源，会同时清除当前音源设置；重新打开 LX Music 后生效。
 
-已安装列表会在程序启动、导入、更新和设置当前音源后自动刷新，不需要手动刷新。
-
-![二维码安装弹窗](preview-qr.png)
+已安装列表会在程序启动、导入、更新、删除和设置当前音源后自动刷新，不需要手动刷新。
 
 ### 未安装 LX Music 时自动安装
 
@@ -124,7 +124,7 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 ## 自动构建、发布与代码签名
 
 - 推送 `v*` 标签（例如 `v1.0.0`）时，[`.github/workflows/build-release.yml`](.github/workflows/build-release.yml) 会在 GitHub 托管的 `windows-latest` 运行器上调用 [`build.ps1`](build.ps1)，从源码重新编译并创建 GitHub Release 压缩包。
-- 每个 GitHub Release 会直接附带带版本号的单文件 EXE，例如 `LxSourceDesk-v1.2.5-windows-x64.exe`，同时提供完整的 `LxSourceDesk-v1.2.5-windows-x64.zip` 压缩包。
+- 每个 GitHub Release 会直接附带带版本号的单文件 EXE，例如 `LxSourceDesk-v1.4.0-windows-x64.exe`，同时提供完整的 `LxSourceDesk-v1.4.0-windows-x64.zip` 压缩包。
 - 当前发布包是未签名版本，因此 Windows 仍可能显示“未知发布者”。
 - 正在申请 [SignPath Foundation](https://signpath.org/) 的免费开源代码签名。完整政策、团队角色和隐私说明见 [`CODE_SIGNING.md`](CODE_SIGNING.md)。
 
@@ -161,10 +161,11 @@ Get-Item .\LXMusicSourceManager.exe -Stream Zone.Identifier -ErrorAction Silentl
 
 - `LxMusicCore.cs`：在线列表解析、HttpClient 下载、脚本元数据解析、SHA-256、zlib 压缩/解压、JSON 读写、导入/更新/启用逻辑，以及 LX Music 检测、自动安装、关闭、首次初始化和 Gitee 安装包源解析；
 - `MainForm.cs`：WinForms 界面和右键菜单；
+- `AppTheme.cs`：跟随系统浅色 / 深色模式，并使用与推广站点相同的主题色；
 - `QrCodeForm.cs`：本地生成并显示原始音源链接二维码、复制链接的弹窗；
 - `QrCode/`：裁剪并适配到 C# 5 编译器的 QRCoder 1.4.3 二维码编码代码（MIT，见 [`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md)）；
 - `Program.cs`：程序入口和 `--data-dir` 参数；
-- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.3.0` 等程序集元数据。
+- `AssemblyInfo.cs`：产品名 `LxSourceDesk` 和版本 `1.4.0` 等程序集元数据。
 
 `assets/` 中是应用图标文件（`icon.png`、多尺寸 `app.ico`）和预览图；`tools/generate_icon.py` 是图标的生成脚本。编译时会把 `assets/app.ico` 写入 EXE 图标资源，并作为 WinForms 窗口/任务栏图标加载。
 
